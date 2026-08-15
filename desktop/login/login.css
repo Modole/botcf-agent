@@ -1,12 +1,14 @@
 :root {
   color-scheme: light;
-  --canvas: #f5f5f3;
+  --canvas: #f4f7fb;
   --panel: #ffffff;
-  --ink: #181817;
-  --muted: #73726d;
-  --quiet: #9b9a95;
-  --line: #e2e1dd;
-  --line-strong: #cecdc8;
+  --ink: #171b24;
+  --muted: #657084;
+  --quiet: #929bad;
+  --line: #dce2ec;
+  --line-strong: #c7d0df;
+  --accent: #145cff;
+  --accent-dark: #0a43c5;
   --danger: #b84040;
 }
 
@@ -40,7 +42,7 @@ input,
 
 .login-shell {
   display: grid;
-  grid-template-columns: minmax(360px, 0.92fr) minmax(460px, 1.08fr);
+  grid-template-columns: minmax(360px, 0.82fr) minmax(460px, 1.18fr);
   width: 100%;
   height: 100%;
 }
@@ -53,8 +55,9 @@ input,
   justify-content: space-between;
   padding: 44px clamp(40px, 5vw, 76px) 36px;
   overflow: hidden;
-  border-right: 1px solid rgba(24, 24, 23, 0.06);
-  background: #f1f1ef;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: #181a20;
+  color: #f4f6fb;
   -webkit-app-region: drag;
 }
 
@@ -65,7 +68,6 @@ input,
   z-index: 2;
 }
 
-.brand,
 .card-brand {
   display: inline-flex;
   align-items: center;
@@ -76,11 +78,18 @@ input,
   letter-spacing: -0.025em;
 }
 
+.brand {
+  width: min(250px, 78%);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.3);
+}
+
 .brand img {
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .story-copy {
@@ -91,16 +100,16 @@ input,
 
 .eyebrow {
   margin: 0 0 22px;
-  color: #595853;
+  color: #8f9ab0;
   font-size: 11px;
   font-weight: 680;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .story h1 {
   margin: 0;
-  font-size: clamp(40px, 4.5vw, 64px);
+  max-width: 650px;
+  font-size: clamp(38px, 4.2vw, 60px);
   font-weight: 620;
   line-height: 1.08;
   letter-spacing: -0.055em;
@@ -109,7 +118,7 @@ input,
 .story-description {
   max-width: 470px;
   margin: 24px 0 0;
-  color: #686762;
+  color: #b5bece;
   font-size: 14px;
   line-height: 1.8;
 }
@@ -127,20 +136,20 @@ input,
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #4c4b47;
+  color: #d8deea;
   font-size: 12px;
   font-weight: 540;
 }
 
 .story li span {
-  color: #aaa9a4;
+  color: #65728a;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 9px;
 }
 
 .privacy-note {
   margin: 0;
-  color: #8e8d88;
+  color: #747f93;
   font-size: 10.5px;
   line-height: 1.6;
 }
@@ -166,7 +175,7 @@ input,
   left: -22vmin;
   width: 70vmin;
   height: 70vmin;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.96), transparent 69%);
+  background: radial-gradient(circle, rgba(20, 92, 255, 0.38), transparent 69%);
 }
 
 .ambient i:nth-child(2) {
@@ -174,7 +183,7 @@ input,
   bottom: 8%;
   width: 56vmin;
   height: 56vmin;
-  background: radial-gradient(circle, rgba(213, 212, 207, 0.66), transparent 70%);
+  background: radial-gradient(circle, rgba(0, 175, 255, 0.18), transparent 70%);
 }
 
 .ambient i:nth-child(3) {
@@ -182,7 +191,7 @@ input,
   bottom: -32vmin;
   width: 62vmin;
   height: 62vmin;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.9), transparent 69%);
+  background: radial-gradient(circle, rgba(41, 99, 255, 0.24), transparent 69%);
 }
 
 .login-panel {
@@ -193,7 +202,7 @@ input,
   padding: 38px 52px;
   overflow: auto;
   background:
-    radial-gradient(circle at 72% 20%, rgba(255, 255, 255, 0.9), transparent 34%),
+    radial-gradient(circle at 72% 20%, rgba(20, 92, 255, 0.08), transparent 34%),
     var(--canvas);
   -webkit-app-region: drag;
 }
@@ -201,12 +210,12 @@ input,
 .login-card {
   width: min(400px, 100%);
   padding: 34px 36px 30px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.96);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.82);
   box-shadow:
-    0 30px 90px rgba(43, 43, 40, 0.12),
-    inset 0 0 0 1px rgba(24, 24, 23, 0.03);
+    0 30px 90px rgba(48, 65, 96, 0.14),
+    inset 0 0 0 1px rgba(28, 50, 88, 0.035);
   backdrop-filter: blur(28px);
 }
 
@@ -227,7 +236,7 @@ input,
   align-items: center;
   gap: 7px;
   margin-bottom: 12px;
-  color: #686762;
+  color: var(--accent-dark);
   font-size: 11px;
   font-weight: 580;
 }
@@ -236,8 +245,8 @@ input,
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #28865a;
-  box-shadow: 0 0 0 4px rgba(40, 134, 90, 0.09);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(20, 92, 255, 0.1);
 }
 
 .login-card h2 {
@@ -261,7 +270,7 @@ form {
 label > span:first-child {
   display: block;
   margin-bottom: 7px;
-  color: #55544f;
+  color: #505c70;
   font-size: 12px;
   font-weight: 570;
 }
@@ -279,9 +288,9 @@ label > span:first-child {
 }
 
 .field:focus-within {
-  border-color: #a5a49f;
+  border-color: #759eff;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(24, 24, 23, 0.045);
+  box-shadow: 0 0 0 3px rgba(20, 92, 255, 0.1);
 }
 
 .field svg {
@@ -289,7 +298,7 @@ label > span:first-child {
   height: 17px;
   flex: none;
   fill: none;
-  stroke: #92918c;
+  stroke: #8793a7;
   stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -329,7 +338,7 @@ label > span:first-child {
   align-items: center;
   gap: 8px;
   width: max-content;
-  color: #686762;
+  color: #657084;
   font-size: 12px;
   cursor: pointer;
 }
@@ -338,7 +347,7 @@ label > span:first-child {
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--accent);
 }
 
 .remember > span:first-of-type {
@@ -375,8 +384,8 @@ label > span:first-child {
   padding: 10px 16px;
   border: 0;
   border-radius: 11px;
-  background: var(--ink);
-  box-shadow: 0 10px 24px rgba(24, 24, 23, 0.18);
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  box-shadow: 0 12px 28px rgba(20, 92, 255, 0.24);
   color: #fff;
   font-size: 13px;
   font-weight: 610;
@@ -386,7 +395,7 @@ label > span:first-child {
 
 .submit:not(:disabled):hover {
   transform: translateY(-1px);
-  background: #2b2b29;
+  background: linear-gradient(135deg, #2b70ff, #0b4bd9);
 }
 
 .submit:disabled {
@@ -421,7 +430,7 @@ label > span:first-child {
 }
 
 .service-note span:first-child {
-  color: #5f5e59;
+  color: #56627a;
   font-weight: 650;
 }
 

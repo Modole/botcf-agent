@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   DSH_ACCOUNT_CREDENTIAL_REF,
+  DSH_ACCOUNT_OPENAI_ROUTE_ID,
   DSH_ACCOUNT_ROUTE_ID,
   DSH_TOKEN_CREDENTIAL_PREFIX,
   LoginProfileStore,
@@ -12,7 +13,9 @@ import {
   authorizeNewApiAccount,
   configureDshAccountRoute,
   configureDshTokenRoutes,
+  dshTokenOpenAiRouteId,
   getNewApiAccountUsage,
+  isOpenAiNativeModel,
   newApiModelCapability,
   newApiModelCatalog,
   newApiModelProfile,
@@ -143,8 +146,13 @@ test("DSH route configuration stores the key separately and selects a default mo
         groups: [
           {
             id: DSH_ACCOUNT_ROUTE_ID,
-            name: "4Router NewAPI",
-            models: [{ id: "model-a", name: "model-a" }],
+            name: "BOTCF NewAPI",
+            models: [{ id: "model-b", name: "model-b" }],
+          },
+          {
+            id: DSH_ACCOUNT_OPENAI_ROUTE_ID,
+            name: "BOTCF NewAPI · OpenAI",
+            models: [{ id: "gpt-5", name: "gpt-5" }],
           },
         ],
         failures: [],
@@ -164,15 +172,16 @@ test("DSH route configuration stores the key separately and selects a default mo
 
   const result = await configureDshAccountRoute({
     dshUrl: "http://127.0.0.1:39123",
-    platformUrl: "https://4router.net",
+    platformUrl: "https://edge-cn.botcf.com",
+    openAiBaseUrl: "http://127.0.0.1:39124/targets/account/v1",
     apiKey: "test-secret-key",
-    models: ["model-a", "model-b"],
+    models: ["gpt-5", "model-b"],
     fetchImpl,
   });
 
   assert.deepEqual(result, {
-    provider: DSH_ACCOUNT_ROUTE_ID,
-    model: "model-a",
+    provider: DSH_ACCOUNT_OPENAI_ROUTE_ID,
+    model: "gpt-5",
     modelCount: 2,
     sessionId: "session-after-login",
   });
@@ -180,17 +189,27 @@ test("DSH route configuration stores the key separately and selects a default mo
     requests.find((request) => request.method === "credentials.set")?.payload,
     { ref: DSH_ACCOUNT_CREDENTIAL_REF, value: "test-secret-key" },
   );
-  const route = requests.find((request) => request.method === "settings.mutate")
-    ?.payload.ops[0].value;
-  assert.equal(route.baseURL, "https://4router.net/v1");
-  assert.deepEqual(route.models, [{ id: "model-a" }, { id: "model-b" }]);
+  const routeMutation = requests.find((request) => request.method === "settings.mutate");
+  const route = routeMutation?.payload.ops.find(
+    (op) => op.path.at(-1) === DSH_ACCOUNT_ROUTE_ID,
+  ).value;
+  const openAiRoute = routeMutation?.payload.ops.find(
+    (op) => op.path.at(-1) === DSH_ACCOUNT_OPENAI_ROUTE_ID,
+  ).value;
+  assert.equal(route.baseURL, "https://edge-cn.botcf.com/v1");
+  assert.equal(route.api, "openai-completions");
+  assert.deepEqual(route.models, [{ id: "model-b" }]);
+  assert.equal(openAiRoute.api, "openai-responses");
+  assert.equal(openAiRoute.baseURL, "http://127.0.0.1:39124/targets/account/v1");
+  assert.deepEqual(openAiRoute.models[0].id, "gpt-5");
+  assert.equal(openAiRoute.models[0].compat, undefined);
   assert.equal(JSON.stringify(route).includes("test-secret-key"), false);
   assert.deepEqual(
     requests.find((request) => request.method === "session.selectModel")?.payload,
     {
       sessionId: "session-after-login",
-      provider: DSH_ACCOUNT_ROUTE_ID,
-      model: "model-a",
+      provider: DSH_ACCOUNT_OPENAI_ROUTE_ID,
+      model: "gpt-5",
     },
   );
 });
@@ -208,7 +227,9 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
           value: {
             providers: {
               [DSH_ACCOUNT_ROUTE_ID]: { displayName: "legacy" },
-              "4router-token-99": { displayName: "stale" },
+              [DSH_ACCOUNT_OPENAI_ROUTE_ID]: { displayName: "legacy-openai" },
+              "botcf-token-99": { displayName: "stale" },
+              "botcf-token-12": { displayName: "old-completions-route" },
               local: { displayName: "keep" },
             },
           },
@@ -220,8 +241,9 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
       "settings.mutate": { revision: 10 },
       "llm.models": {
         groups: [
-          { id: "4router-token-11", models: [{ id: "gpt-5" }] },
-          { id: "4router-token-12", models: [{ id: "gpt-5" }] },
+          { id: "botcf-token-11", models: [{ id: "deepseek-reasoner" }, { id: "plain-chat" }] },
+          { id: "botcf-token-11-openai", models: [{ id: "gpt-5" }] },
+          { id: "botcf-token-12-openai", models: [{ id: "gpt-5" }] },
         ],
         failures: [],
       },
@@ -237,7 +259,8 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
 
   const result = await configureDshTokenRoutes({
     dshUrl: "http://127.0.0.1:39123",
-    platformUrl: "https://4router.net",
+    platformUrl: "https://edge-cn.botcf.com",
+    openAiBaseUrl: "http://127.0.0.1:39124/targets/token/v1",
     tokenAuthorizations: [
       {
         token: { id: 11, name: "primary", status: 1, modelLimitsEnabled: false },
@@ -257,18 +280,30 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
     fetchImpl,
   });
 
-  assert.equal(result.provider, "4router-token-12");
+  assert.equal(result.provider, "botcf-token-12-openai");
   assert.equal(result.tokenCount, 2);
+  assert.equal(result.routeCount, 3);
   assert.equal(result.modelCount, 4);
   assert.equal(result.uniqueModelCount, 3);
   assert.equal(result.reasoningModelCount, 2);
   const mutation = requests.find((request) => request.method === "settings.mutate");
   assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === DSH_ACCOUNT_ROUTE_ID));
-  assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === "4router-token-99"));
+  assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === DSH_ACCOUNT_OPENAI_ROUTE_ID));
+  assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === "botcf-token-99"));
+  assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === "botcf-token-12"));
   assert.equal(mutation.payload.ops.some((op) => op.path.at(-1) === "local"), false);
-  const primary = mutation.payload.ops.find((op) => op.path.at(-1) === "4router-token-11").value;
+  const primary = mutation.payload.ops.find((op) => op.path.at(-1) === "botcf-token-11").value;
+  const primaryOpenAi = mutation.payload.ops.find(
+    (op) => op.path.at(-1) === "botcf-token-11-openai",
+  ).value;
   assert.equal(primary.apiKeyEnv, `${DSH_TOKEN_CREDENTIAL_PREFIX}11`);
-  assert.deepEqual(primary.models.find((model) => model.id === "gpt-5").reasoningEfforts, {
+  assert.equal(primary.api, "openai-completions");
+  assert.deepEqual(primary.models.map((model) => model.id), ["deepseek-reasoner", "plain-chat"]);
+  assert.equal(primaryOpenAi.apiKeyEnv, `${DSH_TOKEN_CREDENTIAL_PREFIX}11`);
+  assert.equal(primaryOpenAi.api, "openai-responses");
+  assert.equal(primaryOpenAi.baseURL, "http://127.0.0.1:39124/targets/token/v1");
+  assert.deepEqual(primaryOpenAi.models.map((model) => model.id), ["gpt-5"]);
+  assert.deepEqual(primaryOpenAi.models[0].reasoningEfforts, {
     off: null,
     minimal: "minimal",
     low: "low",
@@ -276,11 +311,29 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
     high: "high",
     xhigh: "xhigh",
   });
+  assert.equal(primaryOpenAi.models[0].compat, undefined);
   assert.equal(JSON.stringify(mutation).includes("test-primary-key"), false);
+  const unsetCredentialRefs = requests
+    .filter((request) => request.method === "credentials.unset")
+    .map((request) => request.payload.ref);
+  assert.deepEqual(unsetCredentialRefs.sort(), [
+    DSH_ACCOUNT_CREDENTIAL_REF,
+    `${DSH_TOKEN_CREDENTIAL_PREFIX}99`,
+  ].sort());
   assert.deepEqual(
     requests.find((request) => request.method === "session.selectModel").payload,
-    { sessionId: "blank-session", provider: "4router-token-12", model: "gpt-5" },
+    { sessionId: "blank-session", provider: "botcf-token-12-openai", model: "gpt-5" },
   );
+});
+
+test("NewAPI OpenAI model detection follows DSH native Responses families", () => {
+  for (const id of ["gpt-4o", "gpt-5.4", "o1", "o4-mini", "chatgpt-4o-latest", "codex-mini-latest"]) {
+    assert.equal(isOpenAiNativeModel(id), true, id);
+  }
+  for (const id of ["deepseek-chat", "claude-sonnet-4-6", "gemini-3-pro", "qwen3-235b"]) {
+    assert.equal(isOpenAiNativeModel(id), false, id);
+  }
+  assert.equal(dshTokenOpenAiRouteId(12), "botcf-token-12-openai");
 });
 
 test("NewAPI reasoning profiles stay capability-aware", () => {
@@ -335,7 +388,7 @@ test("NewAPI model capabilities prefer manual overrides, then upstream declarati
 
 test("NewAPI account usage reports total, used, remaining and requests", async () => {
   const usage = await getNewApiAccountUsage(
-    "https://4router.net",
+    "https://edge-cn.botcf.com",
     { cookie: "session=test", userId: "42" },
     {
       fetchImpl: async () => newApiResponse({
@@ -364,7 +417,8 @@ test("real DSH runtime accepts multi-token routes and reasoning levels", async (
   try {
     const result = await configureDshTokenRoutes({
       dshUrl: await runtime.ready,
-      platformUrl: "https://4router.net",
+      platformUrl: "https://edge-cn.botcf.com",
+      openAiBaseUrl: "http://127.0.0.1:9/targets/runtime/v1",
       tokenAuthorizations: [
         {
           token: { id: 31, name: "runtime-a", status: 1, modelLimitsEnabled: false },
@@ -385,8 +439,9 @@ test("real DSH runtime accepts multi-token routes and reasoning levels", async (
       selectedTokenId: 31,
     });
     assert.equal(result.tokenCount, 2);
+    assert.equal(result.routeCount, 3);
     assert.equal(result.reasoningModelCount, 3);
-    assert.equal(result.provider, "4router-token-31");
+    assert.equal(result.provider, "botcf-token-31-openai");
   } finally {
     await runtime.close();
     await rm(root, { recursive: true, force: true });
@@ -398,16 +453,16 @@ test("NewAPI reasoning overrides persist per account scope and support reset", a
   const filePath = path.join(root, "newapi-model-capabilities.json");
   try {
     const store = new NewApiReasoningOverrideStore({ filePath });
-    await store.set("https://4router.net\n42", "gpt-5", ["off", "low", "high"]);
-    await store.set("https://4router.net\n99", "gpt-5", ["medium"]);
-    assert.deepEqual(await store.load("https://4router.net\n42"), {
+    await store.set("https://edge-cn.botcf.com\n42", "gpt-5", ["off", "low", "high"]);
+    await store.set("https://edge-cn.botcf.com\n99", "gpt-5", ["medium"]);
+    assert.deepEqual(await store.load("https://edge-cn.botcf.com\n42"), {
       "gpt-5": ["off", "low", "high"],
     });
-    assert.deepEqual(await store.load("https://4router.net\n99"), {
+    assert.deepEqual(await store.load("https://edge-cn.botcf.com\n99"), {
       "gpt-5": ["medium"],
     });
-    await store.set("https://4router.net\n42", "gpt-5", null);
-    assert.deepEqual(await store.load("https://4router.net\n42"), {});
+    await store.set("https://edge-cn.botcf.com\n42", "gpt-5", null);
+    assert.deepEqual(await store.load("https://edge-cn.botcf.com\n42"), {});
   } finally {
     await rm(root, { recursive: true, force: true });
   }

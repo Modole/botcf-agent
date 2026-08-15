@@ -182,7 +182,7 @@ const childEnvironment = {
 };
 
 console.log("");
-console.log("  4Router full development workspace");
+console.log("  BOTCF full development workspace");
 console.log(`  Project: ${projectRoot}`);
 console.log(`  Agent:   ${agentDir}`);
 console.log(`  Bridge:  ${bridgeUrl}${reuseBridge ? " (reused)" : ""}`);

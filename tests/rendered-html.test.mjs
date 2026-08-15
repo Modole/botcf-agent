@@ -25,15 +25,15 @@ async function render() {
   );
 }
 
-test("server-renders the 4Router shell", async () => {
+test("server-renders the BOTCF shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>4Router — Agent 客户端<\/title>/i);
+  assert.match(html, /<title>BOTCF — Agent 客户端<\/title>/i);
   assert.match(html, /New task/);
-  assert.match(html, /4Router Agent/);
+  assert.match(html, /BOTCF Agent/);
   assert.match(html, /系统提示词/);
   assert.match(html, /AI Keys/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);
@@ -46,7 +46,7 @@ test("removes disposable starter assets and keeps the local bridge script", asyn
     readFile(new URL("../bridge/server.mjs", import.meta.url), "utf8"),
   ]);
 
-  assert.match(packageJson, /"name": "laobos-agent-studio"/);
+  assert.match(packageJson, /"name": "botcf-agent-studio"/);
   assert.match(packageJson, /"pi:bridge": "node bridge\/server\.mjs"/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   assert.match(bridge, /127\.0\.0\.1/);

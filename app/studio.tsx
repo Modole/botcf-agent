@@ -257,12 +257,12 @@ const supportedImageTypes = new Set([
 const welcomeMessage: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  text: "你好，我是运行在4Router Agent 引擎上的本地助手。\n\n连接本机 Agent Bridge 后，我可以在你授权的工作目录里读写代码、运行命令，并按需加载 Skills。",
+  text: "你好，我是运行在BOTCF Agent 引擎上的本地助手。\n\n连接本机 Agent Bridge 后，我可以在你授权的工作目录里读写代码、运行命令，并按需加载 Skills。",
 };
 
 const initialConversation: Conversation = {
   id: FALLBACK_SESSION_ID,
-  title: "开始使用4Router",
+  title: "开始使用BOTCF",
   updatedAt: 0,
   messages: [welcomeMessage],
 };
@@ -1416,7 +1416,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
       if (!desktopManaged) setConnectOpen(true);
       showToast(
         desktopManaged
-          ? connectionError || "内置4Router服务正在启动，请稍候"
+          ? connectionError || "内置BOTCF服务正在启动，请稍候"
           : "请先连接本机 Agent Bridge",
       );
       return;
@@ -1489,7 +1489,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
     const titleSource = text || messageAttachments[0]?.name || "附件";
     const shouldRename =
       activeConversation.title === "New task" ||
-      activeConversation.title === "开始使用4Router";
+      activeConversation.title === "开始使用BOTCF";
 
     updateConversation(conversationId, (conversation) => ({
       ...conversation,
@@ -1654,7 +1654,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
           ...conversation,
           messages: conversation.messages.map((message) =>
             message.id === assistantId && !message.text
-              ? { ...message, text: "4Router会话已结束，但没有返回文本。", error: true }
+              ? { ...message, text: "BOTCF会话已结束，但没有返回文本。", error: true }
               : message,
           ),
         }));
@@ -1666,7 +1666,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
           message.id === assistantId
             ? {
                 ...message,
-                text: `连接4Router失败：${error instanceof Error ? error.message : "未知错误"}`,
+                text: `连接BOTCF失败：${error instanceof Error ? error.message : "未知错误"}`,
                 error: true,
               }
             : message,
@@ -1977,13 +1977,13 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
           <button className="brand" type="button" onClick={() => selectView("chat")}>
             <Image
               className="brand-mark"
-              src="/4router-logo.png"
+              src="/botcf-logo.png"
               alt=""
               width={26}
               height={26}
               priority
             />
-            <span>4Router</span>
+            <span>BOTCF</span>
           </button>
           <button
             className="icon-button sidebar-close"
@@ -2067,10 +2067,10 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
             <span className="connection-copy">
               <strong>
                 {connected
-                  ? "4Router已就绪"
+                  ? "BOTCF已就绪"
                   : connectionError
-                    ? "4Router启动失败"
-                    : "正在启动4Router"}
+                    ? "BOTCF启动失败"
+                    : "正在启动BOTCF"}
               </strong>
               <small>
                 {connected
@@ -2087,7 +2087,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
           >
             <span className={`status-dot ${connected ? "is-connected" : ""}`} />
             <span className="connection-copy">
-              <strong>{connected ? "Agent Bridge 已连接" : "连接本机4Router"}</strong>
+              <strong>{connected ? "Agent Bridge 已连接" : "连接本机BOTCF"}</strong>
               <small>
                 {connected ? config?.settings.workspacePath : "localhost:31415"}
               </small>
@@ -2126,8 +2126,8 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <span className={`topbar-status ${connected ? "online" : ""}`}>
                 {desktopManaged
                   ? connected
-                    ? "4Router ready"
-                    : "Starting 4Router…"
+                    ? "BOTCF ready"
+                    : "Starting BOTCF…"
                   : connected
                     ? "Local runtime"
                     : "Preview mode"}
@@ -2154,7 +2154,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                   value={selectedModel}
                   onChange={(event) => setSelectedModel(event.target.value)}
                 >
-                  <option value="">4Router默认模型</option>
+                  <option value="">BOTCF默认模型</option>
                   {models.map((model) => (
                     <option
                       key={`${model.provider}/${model.id}`}
@@ -2208,7 +2208,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                     </div>
                     <div className="message-body">
                       <div className="message-author">
-                        {message.role === "assistant" ? "WINDes_" : "你"}
+                        {message.role === "assistant" ? "三橘" : "你"}
                       </div>
                       {message.attachments?.length ? (
                         <div className="message-attachments">
@@ -2278,8 +2278,8 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                     <span className="offline-icon">↻</span>
                     <span>
                       {connectionError
-                        ? `内置4Router服务启动失败：${connectionError}`
-                        : "正在启动内置4Router服务…"}
+                        ? `内置BOTCF服务启动失败：${connectionError}`
+                        : "正在启动内置BOTCF服务…"}
                     </span>
                   </div>
                 ) : (
@@ -2290,7 +2290,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                   >
                     <span className="offline-icon">↯</span>
                     <span>
-                      当前是界面预览。连接本机 Agent Bridge 后即可调用真实4Router Agent。
+                      当前是界面预览。连接本机 Agent Bridge 后即可调用真实BOTCF Agent。
                     </span>
                     <strong>连接</strong>
                   </button>
@@ -2362,8 +2362,8 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                   rows={1}
                   placeholder={
                     pendingAttachments.length
-                      ? "说明希望4Router如何处理这些附件…"
-                      : "给4Router一个任务…"
+                      ? "说明希望BOTCF如何处理这些附件…"
+                      : "给BOTCF一个任务…"
                   }
                   aria-label="消息"
                   onChange={(event) => setDraft(event.target.value)}
@@ -2425,7 +2425,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                 </div>
               </div>
               <div className="composer-hint">
-                4Router可能会执行命令或修改文件。请检查重要变更。
+                BOTCF可能会执行命令或修改文件。请检查重要变更。
               </div>
             </div>
           </section>
@@ -2445,7 +2445,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <div>
                 <span className="eyebrow">BEHAVIOR</span>
                 <h1>系统提示词</h1>
-                <p>定义4Router的角色、约束和工作方式。保存后，新启动的会话立即生效。</p>
+                <p>定义BOTCF的角色、约束和工作方式。保存后，新启动的会话立即生效。</p>
               </div>
               <button className="primary-button" type="button" onClick={savePrompt}>
                 保存提示词
@@ -2492,7 +2492,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                 <span>!</span>
                 <div>
                   <strong>项目资源当前未被信任</strong>
-                  <p>4Router会忽略项目级系统提示词和 Skills。可在“引擎与工具”中开启。</p>
+                  <p>BOTCF会忽略项目级系统提示词和 Skills。可在“引擎与工具”中开启。</p>
                 </div>
                 <button type="button" onClick={() => selectView("tools")}>
                   前往设置
@@ -2508,7 +2508,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <div>
                 <span className="eyebrow">CONTEXT</span>
                 <h1>长期记忆</h1>
-                <p>由你明确管理的持久上下文。它会追加到每个新的4Router会话系统提示中。</p>
+                <p>由你明确管理的持久上下文。它会追加到每个新的BOTCF会话系统提示中。</p>
               </div>
               <button className="primary-button" type="button" onClick={saveMemory}>
                 保存记忆
@@ -2551,7 +2551,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               />
             </div>
             <p className="footnote">
-              4Router原生会话通过 JSONL 和压缩摘要保留上下文；这里增加的是显式、可审阅的跨会话记忆，不会自动收集隐私信息。
+              BOTCF原生会话通过 JSONL 和压缩摘要保留上下文；这里增加的是显式、可审阅的跨会话记忆，不会自动收集隐私信息。
             </p>
           </section>
         ) : null}
@@ -2562,7 +2562,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <div>
                 <span className="eyebrow">CAPABILITIES</span>
                 <h1>Skills</h1>
-                <p>按需注入的专业工作流。4Router先读取描述，匹配任务时再加载完整内容。</p>
+                <p>按需注入的专业工作流。BOTCF先读取描述，匹配任务时再加载完整内容。</p>
               </div>
               <button className="primary-button" type="button" onClick={openNewSkill}>
                 ＋ 新建 Skill
@@ -2589,7 +2589,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                 }
                 description={
                   connectionError ||
-                  "Skills 保存在4Router的全局目录或当前项目目录，不会上传到云端。"
+                  "Skills 保存在BOTCF的全局目录或当前项目目录，不会上传到云端。"
                 }
                 action={
                   desktopManaged ? null : (
@@ -2636,7 +2636,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                 description={
                   skillQuery
                     ? "换一个关键词试试。"
-                    : "创建第一个 Skill，让4Router掌握可复用的专业工作流。"
+                    : "创建第一个 Skill，让BOTCF掌握可复用的专业工作流。"
                 }
                 action={
                   !skillQuery ? (
@@ -2789,14 +2789,14 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <div>
                 <span className="eyebrow">RUNTIME</span>
                 <h1>引擎与工具</h1>
-                <p>设置4Router的工作目录、推理级别以及可供 Agent 调用的内置工具。</p>
+                <p>设置BOTCF的工作目录、推理级别以及可供 Agent 调用的内置工具。</p>
               </div>
               <span className={`runtime-badge ${connected ? "online" : ""}`}>
                 <i />
                 {desktopManaged
                   ? connected
-                    ? "4Router ready"
-                    : "4Router starting"
+                    ? "BOTCF ready"
+                    : "BOTCF starting"
                   : connected
                     ? "Engine online"
                     : "Engine offline"}
@@ -2832,7 +2832,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <div className="setting-row vertical-mobile">
                 <div>
                   <strong>工作目录</strong>
-                  <p>4Router的文件工具和终端命令都从这里开始。</p>
+                  <p>BOTCF的文件工具和终端命令都从这里开始。</p>
                 </div>
                 <input
                   className="path-input"
@@ -2962,7 +2962,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
             <div className="section-title-row">
               <div>
                 <h2>Built-in tools</h2>
-                <p>每次启动 RPC 会话时传给4Router的工具白名单。</p>
+                <p>每次启动 RPC 会话时传给BOTCF的工具白名单。</p>
               </div>
               <span>{config?.settings.allowedTools.length || 0} / {builtInTools.length}</span>
             </div>
@@ -2997,7 +2997,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <div>
                 <strong>MCP 连接</strong>
                 <p>
-                  4Router当前没有原生 MCP 客户端。可通过 Extension 注册 MCP 工具；客户端不会伪装成已经接入。
+                  BOTCF当前没有原生 MCP 客户端。可通过 Extension 注册 MCP 工具；客户端不会伪装成已经接入。
                 </p>
               </div>
               <span className="coming-soon">EXTENSION</span>
@@ -3045,7 +3045,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
               <div className="modal-symbol">劳</div>
               <div>
                 <h2>连接本机 Agent Bridge</h2>
-                <p>Bridge 只监听 localhost，负责安全地连接网页与4Router引擎。</p>
+                <p>Bridge 只监听 localhost，负责安全地连接网页与BOTCF引擎。</p>
               </div>
               <button className="icon-button" type="button" onClick={() => setConnectOpen(false)}>
                 ×
@@ -3198,7 +3198,7 @@ export function PiStudio({ mode = "studio" }: { mode?: StudioMode }) {
                     ? "编辑第三方模型"
                     : "添加第三方模型"}
                 </h2>
-                <p>配置4Router原生 models.json；API Key 单独保存在仅当前用户可读写的本机凭据文件。</p>
+                <p>配置BOTCF原生 models.json；API Key 单独保存在仅当前用户可读写的本机凭据文件。</p>
               </div>
               <button
                 className="icon-button"

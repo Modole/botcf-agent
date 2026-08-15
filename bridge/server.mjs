@@ -276,7 +276,7 @@ async function ensureAgentDir() {
         `version: 1
 engine:
   id: "pi-studio-client"
-  displayName: "4Router"
+  displayName: "BOTCF"
   description: "Local consumer desktop Agent tools."
 project:
   root: "../.."
@@ -855,7 +855,7 @@ async function listStudioSessions() {
         const fallbackTitle = firstUserMessage.replace(/\s+/g, " ").slice(0, 40);
         return {
           id,
-          title: title || fallbackTitle || "4Router会话",
+          title: title || fallbackTitle || "BOTCF会话",
           updatedAt,
         };
       }),
@@ -1244,7 +1244,7 @@ function getContentText(content) {
 }
 
 class RpcRuntime extends EventEmitter {
-  constructor({ sessionId, title = "4Router", noSession = false }) {
+  constructor({ sessionId, title = "BOTCF", noSession = false }) {
     super();
     this.sessionId = sessionId;
     this.title = title;
@@ -1318,7 +1318,7 @@ class RpcRuntime extends EventEmitter {
       child.on("exit", (code, signal) => {
         if (!this.closed) {
           this.onExit(
-            new Error(`4Router进程已退出（code=${String(code)}, signal=${String(signal)}）。`),
+            new Error(`BOTCF进程已退出（code=${String(code)}, signal=${String(signal)}）。`),
           );
         }
       });
@@ -1353,21 +1353,21 @@ class RpcRuntime extends EventEmitter {
           this.emit("event", message);
         }
       } catch {
-        this.emit("diagnostic", `无法解析4Router RPC 输出：${line.slice(0, 500)}`);
+        this.emit("diagnostic", `无法解析BOTCF RPC 输出：${line.slice(0, 500)}`);
       }
     }
   }
 
   command(type, payload = {}, timeoutMs = 30_000) {
     if (!this.child || this.closed) {
-      return Promise.reject(new Error("4Router RPC 尚未启动。"));
+      return Promise.reject(new Error("BOTCF RPC 尚未启动。"));
     }
     const id = crypto.randomUUID();
     const record = { id, type, ...payload };
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error(`${type} 等待4Router响应超时。`));
+        reject(new Error(`${type} 等待BOTCF响应超时。`));
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       this.child.stdin.write(`${JSON.stringify(record)}\n`);
@@ -1376,7 +1376,7 @@ class RpcRuntime extends EventEmitter {
   }
 
 	respondToUiRequest(id, response) {
-	  if (!this.child || this.closed) throw new Error("4Router RPC 尚未启动。");
+	  if (!this.child || this.closed) throw new Error("BOTCF RPC 尚未启动。");
 	  if (!this.pendingUiRequests.delete(id)) throw new HttpError(404, "确认请求不存在或已经处理。");
 	  this.child.stdin.write(`${JSON.stringify({ type: "extension_ui_response", id, ...response })}\n`);
 	  this.lastUsedAt = Date.now();
@@ -1404,7 +1404,7 @@ class RpcRuntime extends EventEmitter {
     }
     for (const { reject, timer } of this.pending.values()) {
       clearTimeout(timer);
-      reject(new Error("4Router会话已重启。"));
+      reject(new Error("BOTCF会话已重启。"));
     }
     this.pending.clear();
   }
@@ -2236,7 +2236,7 @@ async function handleRequest(request, response, token) {
     /^\/api\/chat\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i,
   );
   if (request.method === "GET" && chatStateMatch) {
-    const runtime = await getRuntime(chatStateMatch[1], "4Router");
+    const runtime = await getRuntime(chatStateMatch[1], "BOTCF");
     const [state, messages, commands] = await Promise.all([
       runtime.command("get_state"),
       runtime.command("get_messages"),
@@ -2321,7 +2321,7 @@ export async function startBridge({
   const url = `http://${host}:${address.port}`;
   if (log) {
     console.log("");
-    console.log("  4Router Bridge");
+    console.log("  BOTCF Bridge");
     console.log(`  API:    ${url}`);
     console.log(`  Engine: ${engine.command} (${engine.source})`);
     console.log(`  Agent:  ${agentDir}`);
@@ -2330,7 +2330,7 @@ export async function startBridge({
     } else {
       console.log(`  Token:  ${bridgeToken}`);
       console.log("");
-      console.log("  将 Token 粘贴到4Router的“连接本机”对话框。");
+      console.log("  将 Token 粘贴到BOTCF的“连接本机”对话框。");
     }
     console.log("");
   }
@@ -2376,12 +2376,12 @@ async function runCommandLineBridge() {
     }
   } catch (error) {
     if (error?.code === "EADDRINUSE") {
-      console.error(`\n4Router Bridge 无法启动：${HOST}:${PORT} 已被占用。`);
+      console.error(`\nBOTCF Bridge 无法启动：${HOST}:${PORT} 已被占用。`);
       console.error(
-        "若该端口上的服务是已有4Router Bridge，可直接复用它；否则请设置 PI_STUDIO_PORT 后重试。\n",
+        "若该端口上的服务是已有BOTCF Bridge，可直接复用它；否则请设置 PI_STUDIO_PORT 后重试。\n",
       );
     } else {
-      console.error(`\n4Router Bridge 无法启动：${error.message}\n`);
+      console.error(`\nBOTCF Bridge 无法启动：${error.message}\n`);
     }
     process.exit(1);
   }

@@ -37,14 +37,14 @@ export function renderImportedContext(dshHome, workspace) {
     : "";
 
   if (globalPrompt) {
-    sections.push(`# 4Router用户系统指令\n\n${globalPrompt}`);
+    sections.push(`# BOTCF用户系统指令\n\n${globalPrompt}`);
   }
   if (projectPrompt) {
     sections.push(`# 当前项目的 Pi 兼容指令\n\n${projectPrompt}`);
   }
   if (memory) {
     sections.push(
-      `# 4Router长期记忆\n\n以下内容是用户管理的持久上下文；除非用户明确要求，否则不要改写。\n\n${memory}`,
+      `# BOTCF长期记忆\n\n以下内容是用户管理的持久上下文；除非用户明确要求，否则不要改写。\n\n${memory}`,
     );
   }
 

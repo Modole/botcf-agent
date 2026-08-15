@@ -86,8 +86,8 @@ test("desktop mode does not expose the manual Bridge connection dialog", async (
   );
 
   assert.match(studioSource, /connectOpen && !desktopManaged/);
-  assert.match(studioSource, /内置4Router服务正在启动/);
-  assert.match(studioSource, /4Router已就绪/);
+  assert.match(studioSource, /内置BOTCF服务正在启动/);
+  assert.match(studioSource, /BOTCF已就绪/);
 });
 
 test("desktop development starts Electron without the legacy Pi renderer bridge", async () => {
@@ -109,9 +109,9 @@ test("desktop release configuration builds native macOS and Windows installers",
 
   assert.match(packageJson, /"desktop:installer": "npm run build:desktop-plugins && electron-builder --publish never"/);
   assert.match(builderConfig, /target: dmg[\s\S]*arch:\n\s+- arm64/);
-  assert.match(builderConfig, /artifactName: "4router-agent-\$\{version\}-macos-\$\{arch\}\.\$\{ext\}"/);
+  assert.match(builderConfig, /artifactName: "botcf-agent-\$\{version\}-macos-\$\{arch\}\.\$\{ext\}"/);
   assert.match(builderConfig, /target: nsis[\s\S]*arch:\n\s+- x64/);
-  assert.match(builderConfig, /artifactName: "4router-agent-\$\{version\}-windows-\$\{arch\}-setup\.\$\{ext\}"/);
+  assert.match(builderConfig, /artifactName: "botcf-agent-\$\{version\}-windows-\$\{arch\}-setup\.\$\{ext\}"/);
   assert.match(builderConfig, /asar: true/);
   assert.match(builderConfig, /asarUnpack:[\s\S]*"packages\/\*\*"/);
   assert.match(builderConfig, /compression: normal/);

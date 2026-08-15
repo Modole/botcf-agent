@@ -12,6 +12,8 @@ import {
   shell,
 } from "electron";
 import { startDshRuntime } from "./dsh-runtime.mjs";
+import { DEFAULT_NEWAPI_ROUTES } from "./domains/auth.mjs";
+import { startNewApiOpenAiProxy } from "./domains/newapi-openai-proxy.mjs";
 import { bundledPluginMode } from "./local-plugins.mjs";
 import { migratePiOnFirstRun } from "../migrations/auto-pi.mjs";
 import { registerDesktopDomains } from "./register-desktop-domains.mjs";
@@ -21,11 +23,11 @@ import {
   resolveLaobosUserDataPath,
 } from "./user-data.mjs";
 
-app.setName("4Router");
+app.setName("BOTCF");
 
 const isolatedUserData = resolveLaobosUserDataPath(
   app.getPath("appData"),
-  process.env.LAOBOS_USER_DATA,
+  process.env.BOTCF_USER_DATA || process.env.LAOBOS_USER_DATA,
 );
 const isolatedSessionData = resolveLaobosSessionDataPath(isolatedUserData);
 mkdirSync(isolatedSessionData, { recursive: true });
@@ -35,6 +37,7 @@ app.setPath("sessionData", isolatedSessionData);
 let mainWindow;
 let runtime;
 let runtimeUrl;
+let newApiOpenAiProxy;
 let isQuitting = false;
 let disposeDesktopDomains;
 let dshHome;
@@ -42,11 +45,13 @@ let workspace;
 let loginUrl;
 
 function newApiRoutes() {
-  const configured = process.env.LAOBOS_NEWAPI_ROUTES || "";
-  return configured
+  const configured =
+    process.env.BOTCF_NEWAPI_ROUTES || process.env.LAOBOS_NEWAPI_ROUTES || "";
+  const routes = configured
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
+  return routes.length ? routes : [...DEFAULT_NEWAPI_ROUTES];
 }
 
 function resolveRuntimeFiles() {
@@ -62,23 +67,23 @@ function resolveRuntimeFiles() {
   const patchFile = path.join(appRoot, "config", "laobos.cordis.patch.yml");
 
   if (!existsSync(dshBin) || !existsSync(patchFile)) {
-    throw new Error("应用缺少 DSH 运行时或4Router配置。请重新安装依赖。");
+    throw new Error("应用缺少 DSH 运行时或BOTCF配置。请重新安装依赖。");
   }
 
   return { dshBin, patchFile };
 }
 
 function resolveWorkspace() {
-  const requested = process.env.LAOBOS_WORKSPACE;
+  const requested = process.env.BOTCF_WORKSPACE || process.env.LAOBOS_WORKSPACE;
   if (requested && existsSync(requested)) return path.resolve(requested);
   return app.getPath("documents");
 }
 
-async function bootRuntime() {
+async function bootRuntime(routes) {
   const { dshBin, patchFile } = resolveRuntimeFiles();
   dshHome = resolveLaobosDshHome(
     app.getPath("userData"),
-    process.env.LAOBOS_DSH_HOME,
+    process.env.BOTCF_DSH_HOME || process.env.LAOBOS_DSH_HOME,
   );
   workspace = resolveWorkspace();
 
@@ -108,6 +113,7 @@ async function bootRuntime() {
     pluginMode: bundledPluginMode({ packaged: app.isPackaged }),
   });
   runtimeUrl = await runtime.ready;
+  newApiOpenAiProxy = await startNewApiOpenAiProxy({ targets: routes });
 
   if (runtime.child.exitCode !== null || runtime.child.signalCode !== null) {
     throw new Error("DSH 本地运行时在桌面窗口创建前退出。");
@@ -116,7 +122,7 @@ async function bootRuntime() {
   runtime.child.once("exit", (code, signal) => {
     if (isQuitting) return;
     dialog.showErrorBox(
-      "4Router运行时已停止",
+      "BOTCF运行时已停止",
       `DSH 运行时意外退出（code=${String(code)}, signal=${String(signal)}）。`,
     );
     app.quit();
@@ -140,8 +146,8 @@ function createWindow() {
     minWidth: 940,
     minHeight: 640,
     show: false,
-    title: "4Router",
-    icon: path.join(app.getAppPath(), "public", "4router-logo.png"),
+    title: "BOTCF",
+    icon: path.join(app.getAppPath(), "public", "botcf-logo.png"),
     backgroundColor: "#f5f5f3",
     webPreferences: {
       preload,
@@ -156,7 +162,7 @@ function createWindow() {
   mainWindow.once("ready-to-show", () => mainWindow?.show());
   mainWindow.on("page-title-updated", (event) => {
     event.preventDefault();
-    mainWindow?.setTitle("4Router");
+    mainWindow?.setTitle("BOTCF");
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
@@ -190,7 +196,8 @@ if (!hasSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     try {
-      await bootRuntime();
+      const routes = newApiRoutes();
+      await bootRuntime(routes);
       installPermissionPolicy();
       disposeDesktopDomains = registerDesktopDomains({
         ipcMain,
@@ -205,7 +212,9 @@ if (!hasSingleInstanceLock) {
         getMainWindow: () => mainWindow,
         getRuntimeUrl: () => runtimeUrl,
         getLoginUrl: () => loginUrl,
-        newApiRoutes: newApiRoutes(),
+        newApiRoutes: routes,
+        getNewApiOpenAiBaseUrl: (platformUrl) =>
+          newApiOpenAiProxy?.baseUrlFor(platformUrl) || "",
         openMainApp: () => {
           if (mainWindow && runtimeUrl) void mainWindow.loadURL(runtimeUrl);
         },
@@ -215,9 +224,9 @@ if (!hasSingleInstanceLock) {
       });
       createWindow();
     } catch (error) {
-      console.error("4Router启动失败：", error);
+      console.error("BOTCF启动失败：", error);
       dialog.showErrorBox(
-        "4Router启动失败",
+        "BOTCF启动失败",
         error instanceof Error ? error.message : String(error),
       );
       app.quit();
@@ -235,6 +244,7 @@ app.on("before-quit", () => {
   isQuitting = true;
   disposeDesktopDomains?.();
   disposeDesktopDomains = undefined;
+  void newApiOpenAiProxy?.close();
   void runtime?.close();
 });
 

@@ -3,7 +3,7 @@
 window.__ModuleLoader__.load({
   id: "@laobos/dsh-system-tools",
   factory: (require) => {
-    const brandName = "4Router";
+    const brandName = "BOTCF";
     const brandIcon = "/laobos/api/system-tools/brand/icon.png";
     const brandManifest = "/laobos/api/system-tools/brand/manifest.webmanifest";
     document.title = brandName;
@@ -25,11 +25,11 @@ window.__ModuleLoader__.load({
       [data-laobos-main-brand]{align-items:center!important;display:flex!important;gap:10px!important;justify-content:flex-start!important}
       [data-laobos-main-brand]>svg{display:none!important}
       [data-laobos-main-brand]::before{background:url("${brandIcon}") center/contain no-repeat;content:"";display:block;flex:none;height:30px;width:30px}
-      [data-laobos-main-brand]::after{color:var(--dsw-alias-label-primary);content:"4Router";font-size:20px;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+      [data-laobos-main-brand]::after{color:var(--dsw-alias-label-primary);content:"BOTCF";font-size:20px;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
       [data-laobos-brand-wordmark]{align-items:center!important;display:inline-flex!important;gap:9px!important;min-height:32px!important;min-width:112px!important}
       [data-laobos-brand-wordmark]>svg{display:none!important}
       [data-laobos-brand-wordmark]::before{background:url("${brandIcon}") center/contain no-repeat;content:"";display:block;flex:none;height:30px;width:30px}
-      [data-laobos-brand-wordmark]::after{color:var(--dsw-alias-label-primary);content:"4Router";font-size:20px;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+      [data-laobos-brand-wordmark]::after{color:var(--dsw-alias-label-primary);content:"BOTCF";font-size:20px;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
       svg[data-laobos-brand-icon]{background:url("${brandIcon}") center/contain no-repeat!important;display:inline-block!important;flex:none;height:30px!important;width:30px!important}
       svg[data-laobos-brand-icon]>path{display:none!important}
       [data-laobos-hero-logo]{background:url("${brandIcon}") center/contain no-repeat;display:inline-block!important;flex:none;height:38px!important;width:38px!important}
@@ -262,7 +262,7 @@ window.__ModuleLoader__.load({
       { id: "browser", label: "浏览器", icon: "览" },
       { id: "ssh", label: "SSH", icon: "远" },
       { id: "apps", label: "应用管理", icon: "应" },
-      { id: "route-status", label: "路由状态", icon: "态" },
+      { id: "route-status", label: "渠道状态", icon: "态" },
     ];
     const primaryNavigation = [
       ...conversationNavigation,
@@ -1923,14 +1923,14 @@ window.__ModuleLoader__.load({
         { className: "lbs-page" },
         h(PageHeader, {
           title: "系统提示词",
-          subtitle: "默认使用WINDes_身份；你可以直接修改名称、人设和行为规则，保存后从下一轮对话生效。",
+          subtitle: "默认使用三橘身份；你可以直接修改名称、人设和行为规则，保存后从下一轮对话生效。",
         }),
         h(Status, { error: true, message: error }),
         h(Status, { message }),
         h(
           "div",
           { className: "lbs-help" },
-          "这里是身份与角色设定的最高优先级来源。例如改为“你的名字是 Nova。”后，Agent 只会使用新名称，不会把WINDes_保留为别名。临时任务信息应留在对话中。",
+          "这里是身份与角色设定的最高优先级来源。例如改为“你的名字是 Nova。”后，Agent 只会使用新名称，不会把三橘保留为别名。临时任务信息应留在对话中。",
         ),
         h(Field, {
           label: "全局系统提示词",
@@ -1938,7 +1938,7 @@ window.__ModuleLoader__.load({
           className: "lbs-prompt-area",
           value: prompt,
           onChange: (event) => setPrompt(event.target.value),
-          placeholder: "例如：你是4Router项目的高级研发 Agent……",
+          placeholder: "例如：你是BOTCF项目的高级研发 Agent……",
         }),
         h("div", { className: "lbs-char-count" }, `${prompt.length} / 200000`),
         h(
@@ -2065,7 +2065,7 @@ window.__ModuleLoader__.load({
       }, [available]);
 
       async function logout() {
-        if (!available || busy || !window.confirm("确认退出当前 4Router 账号？退出后将移除本机的账号模型授权。")) return;
+        if (!available || busy || !window.confirm("确认退出当前 BOTCF 账号？退出后将移除本机的账号模型授权。")) return;
         setBusy(true);
         setError("");
         try {
@@ -2083,7 +2083,7 @@ window.__ModuleLoader__.load({
         h(
           "div",
           null,
-          h("div", { className: "lbs-card-title" }, "4Router 账号"),
+          h("div", { className: "lbs-card-title" }, "BOTCF 账号"),
           h("div", { className: "lbs-sub" }, "登录后自动同步账号的 API Token 与可用模型。"),
         ),
         h(Status, { error: true, message: error }),
@@ -2100,7 +2100,7 @@ window.__ModuleLoader__.load({
               ),
               h(Button, { danger: true, disabled: busy, onClick: logout }, busy ? "正在退出…" : "退出登录"),
             )
-          : h("div", { className: "lbs-help" }, available ? "当前没有已登录的 4Router 账号。" : "账号登录与自动模型授权仅在4Router桌面版中可用。"),
+          : h("div", { className: "lbs-help" }, available ? "当前没有已登录的 BOTCF 账号。" : "账号登录与自动模型授权仅在BOTCF桌面版中可用。"),
       );
     }
 

@@ -1,5 +1,5 @@
 /**
- * @laobos/dsh-market — host 插件（4Router专属 DSH 插件市场）。
+ * @laobos/dsh-market — host 插件（BOTCF专属 DSH 插件市场）。
  * 零依赖：HTTP API（/laobos/api/plugin-market）+ 三个对话工具。
  */
 import { ghAvailable, ghToken, hasSettingsFile, installPlugin, installedOverview, loadSettings, MarketError, profileDirOf, saveSettings, searchMarket, uploadPlugin } from "./market.js";

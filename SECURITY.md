@@ -2,7 +2,7 @@
 
 ## 报告漏洞
 
-请通过 GitHub 的 [Private Vulnerability Reporting](https://github.com/Modole/laobos-agent-studio/security/advisories/new) 私下报告安全问题。不要在公开 Issue、讨论区、日志或截图中提交漏洞细节、API Key、访问令牌、SSH 私钥或个人数据。
+请通过 GitHub 的 [Private Vulnerability Reporting](https://github.com/Modole/botcf-agent/security/advisories/new) 私下报告安全问题。不要在公开 Issue、讨论区、日志或截图中提交漏洞细节、API Key、访问令牌、SSH 私钥或个人数据。
 
 报告中请包含受影响版本、复现条件、预期影响和尽可能精简的复现步骤。请先删除或替换所有真实凭据和个人路径。
 

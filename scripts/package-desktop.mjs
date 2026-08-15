@@ -13,14 +13,14 @@ export async function packageDesktop() {
   const outputPaths = await packager({
     dir: projectRoot,
     out: path.join(projectRoot, "out"),
-    name: "4Router",
-    executableName: "4router-agent",
-    appBundleId: "net.4router.dsh",
+    name: "BOTCF",
+    executableName: "botcf-agent",
+    appBundleId: "com.botcf.dsh.agent",
     icon: process.platform === "darwin"
-      ? path.join(projectRoot, "build", "4router-icon.icns")
+      ? path.join(projectRoot, "build", "botcf-icon.icns")
       : process.platform === "win32"
-        ? path.join(projectRoot, "build", "4router-icon.ico")
-        : path.join(projectRoot, "public", "4router-logo.png"),
+        ? path.join(projectRoot, "build", "botcf-icon.ico")
+        : path.join(projectRoot, "public", "botcf-logo.png"),
     appVersion: packageJson.version,
     electronVersion: packageJson.devDependencies.electron,
     platform: process.platform,

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  DEFAULT_BOTCF_STATUS_ROUTES,
   loadRouteStatus,
+  normalizeBotcfModelStatus,
   normalizeRouteStatus,
   registerRouteStatusIpc,
 } from "../desktop/domains/route-status.mjs";
@@ -24,6 +26,34 @@ const fixture = {
   groupInfos: [{ groupName: "OpenAI", priority: 10, websiteUrl: "https://untrusted.example" }],
 };
 
+const modelStatusFixture = {
+  success: true,
+  data: {
+    generated_at: 1_786_779_783,
+    bucket_seconds: 60,
+    bucket_count: 3,
+    error_threshold: 20,
+    refresh_seconds: 15,
+    models: [{
+      model: "gpt-5.6-sol",
+      requests: 10,
+      successes: 8,
+      errors: 2,
+      success_rate: 80,
+      error_rate: 20,
+      display_state: "auto",
+      display_error_threshold: 20,
+      display_avg_ttft_seconds: 2.41,
+      display_throughput_tps: 12.5,
+      buckets: [
+        { start: 1_786_779_600, requests: 0, errors: 0, error_rate: null },
+        { start: 1_786_779_660, requests: 4, errors: 0, error_rate: 0 },
+        { start: 1_786_779_720, requests: 6, errors: 2, error_rate: 33.3 },
+      ],
+    }],
+  },
+};
+
 test("route status normalization keeps only the dashboard fields needed by the desktop page", () => {
   const dashboard = normalizeRouteStatus(fixture);
   assert.equal(dashboard.overallStatus, "operational");
@@ -35,18 +65,50 @@ test("route status normalization keeps only the dashboard fields needed by the d
   assert.equal("websiteUrl" in dashboard.groups[0], false);
 });
 
-test("route status fetch uses the public dashboard endpoint and supports ETag cache reuse", async () => {
+test("BOTCF model status normalizes model metrics and minute buckets", () => {
+  const dashboard = normalizeBotcfModelStatus(modelStatusFixture);
+  const service = dashboard.groups[0].services[0];
+  assert.equal(dashboard.source, "BOTCF model_status");
+  assert.equal(dashboard.pollIntervalMs, 15_000);
+  assert.equal(dashboard.total, 1);
+  assert.equal(service.model, "gpt-5.6-sol");
+  assert.equal(service.status, "operational");
+  assert.equal(service.successRate, 80);
+  assert.equal(service.ttftSeconds, 2.41);
+  assert.equal(service.throughputTps, 12.5);
+  assert.deepEqual(service.history.map((item) => item.status), ["degraded", "operational", "unknown"]);
+});
+
+test("route status prefers the public BOTCF per-model endpoint", async () => {
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url: String(url), options });
-    if (options.headers["If-None-Match"]) return new Response(null, { status: 304 });
-    return new Response(JSON.stringify(fixture), { status: 200, headers: { etag: '"fixture"' } });
+    return new Response(JSON.stringify(modelStatusFixture), { status: 200 });
   };
-  const first = await loadRouteStatus({ fetchImpl });
-  const second = await loadRouteStatus({ fetchImpl, cached: first.dashboard, etag: first.etag });
-  assert.match(calls[0].url, /^https:\/\/status\.4router\.net\/api\/dashboard\?trendPeriod=7d/u);
-  assert.equal(calls[1].options.headers["If-None-Match"], '"fixture"');
-  assert.equal(second.dashboard, first.dashboard);
+  const result = await loadRouteStatus({ fetchImpl });
+  assert.equal(calls.length, 1);
+  assert.equal(new URL(calls[0].url).pathname, "/botcf-pricing-group-order-admin");
+  assert.equal(new URL(calls[0].url).searchParams.get("resource"), "model_status");
+  assert.equal(result.dashboard.total, 1);
+  assert.equal(result.dashboard.operational, 1);
+  assert.equal(result.dashboard.groups[0].services[0].name, "gpt-5.6-sol");
+});
+
+test("route status falls back to primary and secondary probes when the model feed fails", async () => {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(String(url));
+    if (new URL(url).pathname === "/botcf-pricing-group-order-admin") {
+      return new Response("unavailable", { status: 503 });
+    }
+    return new Response(JSON.stringify({ success: true, data: {} }), { status: 200 });
+  };
+  const result = await loadRouteStatus({ fetchImpl });
+  assert.equal(calls.length, 1 + DEFAULT_BOTCF_STATUS_ROUTES.length);
+  assert.equal(result.dashboard.source, "BOTCF NewAPI /api/status");
+  assert.equal(result.dashboard.total, 2);
+  assert.equal(result.dashboard.operational, 2);
+  assert.match(result.dashboard.notice, /HTTP 503/u);
 });
 
 test("route status IPC authorizes requests and coalesces concurrent refreshes", async () => {
@@ -59,7 +121,7 @@ test("route status IPC authorizes requests and coalesces concurrent refreshes", 
     fetchImpl: async () => {
       requests += 1;
       await new Promise((resolve) => setTimeout(resolve, 10));
-      return new Response(JSON.stringify(fixture), { status: 200 });
+      return new Response(JSON.stringify(modelStatusFixture), { status: 200 });
     },
   });
   try {
@@ -73,7 +135,7 @@ test("route status IPC authorizes requests and coalesces concurrent refreshes", 
   }
 });
 
-test("model picker health summarizes only exact monitored models in a 4Router token group", () => {
+test("model picker health summarizes only exact monitored models in a BOTCF token group", () => {
   const dashboard = normalizeRouteStatus(fixture);
   const matched = channelHealth(dashboard, ["gpt-5.6-sol", "unmonitored-model"]);
   assert.equal(matched.monitored, 1);
@@ -87,4 +149,14 @@ test("model picker health summarizes only exact monitored models in a 4Router to
   assert.equal(unknown.monitored, 0);
   assert.equal(unknown.status, "unknown");
   assert.deepEqual(unknown.history, []);
+});
+
+test("model picker health exposes model-feed success and throughput metrics", () => {
+  const dashboard = normalizeBotcfModelStatus(modelStatusFixture);
+  const health = channelHealth(dashboard, ["gpt-5.6-sol"]);
+  assert.equal(health.monitored, 1);
+  assert.equal(health.requestCount, 10);
+  assert.equal(health.successRate, 80);
+  assert.equal(health.throughputTps, 12.5);
+  assert.deepEqual(health.history, ["unknown", "operational", "degraded"]);
 });

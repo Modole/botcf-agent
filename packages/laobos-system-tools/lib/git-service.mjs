@@ -261,7 +261,7 @@ async function ensureGitIdentity(repository) {
     runGit(repository, ["config", "--get", "user.name"], { acceptedExitCodes: [0, 1] }),
     runGit(repository, ["config", "--get", "user.email"], { acceptedExitCodes: [0, 1] }),
   ]);
-  if (!name.stdout.trim()) await runGit(repository, ["config", "--local", "user.name", "4Router Agent"]);
+  if (!name.stdout.trim()) await runGit(repository, ["config", "--local", "user.name", "BOTCF Agent"]);
   if (!email.stdout.trim()) await runGit(repository, ["config", "--local", "user.email", "laobos-agent@local"]);
 }
 

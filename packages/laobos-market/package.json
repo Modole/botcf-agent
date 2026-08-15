@@ -1,7 +1,7 @@
 {
   "name": "@laobos/dsh-market",
   "version": "0.1.0",
-  "description": "4Router专属 DSH 插件市场：在 Web GUI 与对话工具中查询（支持正则筛选）、下载安装、上传发布 GitHub dsh-plugin 生态插件。",
+  "description": "BOTCF专属 DSH 插件市场：在 Web GUI 与对话工具中查询（支持正则筛选）、下载安装、上传发布 GitHub dsh-plugin 生态插件。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

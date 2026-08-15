@@ -1,4 +1,4 @@
-# 4Router的产品级覆盖。核心运行时保持使用官方 DSH 包，便于后续升级。
+# BOTCF的产品级覆盖。核心运行时保持使用官方 DSH 包，便于后续升级。
 - id: permission
   config:
     defaultPreset: workspace-write

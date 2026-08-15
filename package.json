@@ -1,9 +1,17 @@
 {
-  "name": "laobos-agent-studio",
+  "name": "botcf-agent-studio",
   "version": "0.2.3",
-  "description": "4Router：基于 DeepSeek Harness 的本地 Agent 桌面客户端",
+  "description": "BOTCF：基于 DeepSeek Harness 的本地 Agent 桌面客户端",
   "author": "Modole contributors",
   "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Modole/botcf-agent.git"
+  },
+  "homepage": "https://github.com/Modole/botcf-agent#readme",
+  "bugs": {
+    "url": "https://github.com/Modole/botcf-agent/issues"
+  },
   "private": true,
   "main": "desktop/main.mjs",
   "engines": {

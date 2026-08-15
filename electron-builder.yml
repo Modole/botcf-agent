@@ -1,5 +1,5 @@
-appId: net.4router.dsh
-productName: 4Router
+appId: com.botcf.dsh.agent
+productName: BOTCF
 asar: true
 asarUnpack:
   - "packages/**"
@@ -29,7 +29,7 @@ files:
   - "!node_modules/ssh2/lib/protocol/crypto/build{,/**}"
 
 mac:
-  icon: build/4router-icon.icns
+  icon: build/botcf-icon.icns
   category: public.app-category.developer-tools
   identity: null
   hardenedRuntime: false
@@ -37,11 +37,11 @@ mac:
     - target: dmg
       arch:
         - arm64
-  artifactName: "4router-agent-${version}-macos-${arch}.${ext}"
+  artifactName: "botcf-agent-${version}-macos-${arch}.${ext}"
 
 win:
-  icon: build/4router-icon.ico
-  executableName: 4router-agent
+  icon: build/botcf-icon.ico
+  executableName: botcf-agent
   files:
     - "**/*"
     - "!out{,/**}"
@@ -72,12 +72,12 @@ win:
     - target: nsis
       arch:
         - x64
-  artifactName: "4router-agent-${version}-windows-${arch}-setup.${ext}"
+  artifactName: "botcf-agent-${version}-windows-${arch}-setup.${ext}"
 
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: 4Router
-  uninstallDisplayName: 4Router
+  shortcutName: BOTCF
+  uninstallDisplayName: BOTCF

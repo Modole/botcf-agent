@@ -62,11 +62,11 @@ export function registerConversationExportIpc({
 }
 
 export function safePdfName(value) {
-  const base = typeof value === "string" && value.trim() ? value.trim() : "4Router会话";
+  const base = typeof value === "string" && value.trim() ? value.trim() : "BOTCF会话";
   const sanitized = base
     .replace(/[\\/:*?"<>|\u0000-\u001f]/gu, "-")
     .replace(/\s+/gu, " ")
     .slice(0, 120)
     .replace(/[. ]+$/gu, "");
-  return `${sanitized || "4Router会话"}.pdf`;
+  return `${sanitized || "BOTCF会话"}.pdf`;
 }

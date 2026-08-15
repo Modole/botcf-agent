@@ -3,13 +3,15 @@ import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path";
 
 export const DEFAULT_NEWAPI_ROUTES = Object.freeze([
-  "https://4router.net",
-  "https://hk.4router.net",
+  "https://edge-cn.botcf.com",
+  "https://botcf.com",
 ]);
-export const DSH_ACCOUNT_ROUTE_ID = "4router-newapi";
-export const DSH_ACCOUNT_CREDENTIAL_REF = "FOURROUTER_NEWAPI_KEY";
-export const DSH_TOKEN_ROUTE_PREFIX = "4router-token-";
-export const DSH_TOKEN_CREDENTIAL_PREFIX = "FOURROUTER_NEWAPI_TOKEN_";
+export const DSH_ACCOUNT_ROUTE_ID = "botcf-newapi";
+export const DSH_ACCOUNT_OPENAI_ROUTE_ID = `${DSH_ACCOUNT_ROUTE_ID}-openai`;
+export const DSH_ACCOUNT_CREDENTIAL_REF = "BOTCF_NEWAPI_KEY";
+export const DSH_TOKEN_ROUTE_PREFIX = "botcf-token-";
+export const DSH_OPENAI_ROUTE_SUFFIX = "-openai";
+export const DSH_TOKEN_CREDENTIAL_PREFIX = "BOTCF_NEWAPI_TOKEN_";
 
 const NEWAPI_TIMEOUT_MS = 8_000;
 const DSH_TIMEOUT_MS = 10_000;
@@ -83,7 +85,7 @@ function responseError(response, fallback) {
   return new NewApiError(
     responseMessage(
       response.body,
-      retryable ? "4Router 暂时不可用，请稍后重试" : fallback,
+      retryable ? "BOTCF 暂时不可用，请稍后重试" : fallback,
     ),
     credentials ? "credentials" : retryable ? "network" : "unknown",
     retryable,
@@ -129,7 +131,7 @@ async function jsonRequest(
 function successData(response, fallback) {
   if (!response.ok) throw responseError(response, fallback);
   const source = record(response.body);
-  if (!source) throw new NewApiError("4Router 响应无效");
+  if (!source) throw new NewApiError("BOTCF 响应无效");
   if (source.success !== true) {
     throw new NewApiError(
       responseMessage(source, fallback),
@@ -180,7 +182,7 @@ async function sessionRequest(
     },
     options,
   );
-  return successData(response, "4Router 请求失败");
+  return successData(response, "BOTCF 请求失败");
 }
 
 export async function loginToNewApi(
@@ -190,7 +192,7 @@ export async function loginToNewApi(
   options = {},
 ) {
   const normalized = normalizeNewApiUrl(baseUrl);
-  if (!normalized) throw new NewApiError("4Router 地址无效");
+  if (!normalized) throw new NewApiError("BOTCF 地址无效");
   const normalizedUsername = typeof username === "string" ? username.trim() : "";
   if (!normalizedUsername || !password) {
     throw new NewApiError("请填写用户名和密码", "credentials", false);
@@ -363,7 +365,7 @@ export async function getNewApiTokenServiceInfo(baseUrl, options = {}) {
     { method: "GET", headers: { Accept: "application/json" } },
     options,
   );
-  const data = record(successData(response, "无法读取 4Router 额度配置"));
+  const data = record(successData(response, "无法读取 BOTCF 额度配置"));
   const quotaPerUnit = integer(data?.quota_per_unit, 500_000);
   return Object.freeze({
     quotaPerUnit: quotaPerUnit > 0 ? quotaPerUnit : 500_000,
@@ -375,7 +377,7 @@ export async function getNewApiAccountUsage(baseUrl, session, options = {}) {
   const data = record(
     await sessionRequest(baseUrl, session, "/api/user/self", {}, options),
   );
-  if (!data) throw new NewApiError("4Router 没有返回账户额度信息");
+  if (!data) throw new NewApiError("BOTCF 没有返回账户额度信息");
   const usedQuota = Math.max(0, integer(data.used_quota));
   const remainingQuota = Math.max(0, integer(data.quota, integer(data.remain_quota)));
   return Object.freeze({
@@ -459,7 +461,7 @@ async function requestNewApiTokenKey(baseUrl, session, tokenId, options = {}) {
   const key = usableTokenKey(data?.key || response);
   if (!key) {
     throw new NewApiError(
-      "4Router 没有返回完整令牌",
+      "BOTCF 没有返回完整令牌",
       "credentials",
       false,
     );
@@ -650,7 +652,7 @@ export async function discoverNewApiModelCatalog(baseUrl, apiKey, options = {}) 
     },
     options,
   );
-  if (!response.ok) throw responseError(response, "无法读取 4Router 模型列表");
+  if (!response.ok) throw responseError(response, "无法读取 BOTCF 模型列表");
   const source = record(response.body);
   const models = Array.isArray(source?.data)
     ? source.data
@@ -673,7 +675,7 @@ export async function loadNewApiAccountAuthorization({
   const selectedToken = selectNewApiToken(tokens, selectedTokenId);
   if (!selectedToken) {
     throw new NewApiError(
-      "账号下没有已启用的 API Token，请在 4Router 控制台创建或启用一个 Token",
+      "账号下没有已启用的 API Token，请在 BOTCF 控制台创建或启用一个 Token",
       "credentials",
       false,
     );
@@ -725,7 +727,7 @@ export async function loadNewApiAccountAuthorization({
   const models = accountCatalog.models.length ? accountCatalog.models : discovered.models;
   if (!models.length) {
     throw new NewApiError(
-      "当前账号没有可加载的模型，请联系 4Router 管理员检查模型权限",
+      "当前账号没有可加载的模型，请联系 BOTCF 管理员检查模型权限",
       "credentials",
       false,
     );
@@ -764,10 +766,10 @@ export async function authorizeNewApiAccount({
     ...new Set(routes.map(normalizeNewApiUrl).filter(Boolean)),
   ];
   if (!normalizedRoutes.length) {
-    throw new NewApiError("没有可用的 4Router 服务地址");
+    throw new NewApiError("没有可用的 BOTCF 服务地址");
   }
 
-  let lastError = new NewApiError("4Router 服务不可用", "network", true);
+  let lastError = new NewApiError("BOTCF 服务不可用", "network", true);
   for (let index = 0; index < normalizedRoutes.length; index += 1) {
     const route = normalizedRoutes[index];
     try {
@@ -861,9 +863,35 @@ export function dshTokenRouteId(tokenId) {
   return `${DSH_TOKEN_ROUTE_PREFIX}${tokenId}`;
 }
 
+export function dshTokenOpenAiRouteId(tokenId) {
+  return `${dshTokenRouteId(tokenId)}${DSH_OPENAI_ROUTE_SUFFIX}`;
+}
+
 export function dshTokenCredentialRef(tokenId) {
   if (!Number.isInteger(tokenId) || tokenId <= 0) throw new Error("令牌 ID 无效");
   return `${DSH_TOKEN_CREDENTIAL_PREFIX}${tokenId}`;
+}
+
+function managedTokenRouteId(value) {
+  return new RegExp(
+    `^${DSH_TOKEN_ROUTE_PREFIX.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}\\d+(?:${DSH_OPENAI_ROUTE_SUFFIX})?$`,
+    "u",
+  ).test(value);
+}
+
+function tokenIdFromRouteId(value) {
+  const match = new RegExp(
+    `^${DSH_TOKEN_ROUTE_PREFIX.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(\\d+)(?:${DSH_OPENAI_ROUTE_SUFFIX})?$`,
+    "u",
+  ).exec(value);
+  return integer(match?.[1]);
+}
+
+const OPENAI_NATIVE_MODEL = /^(?:gpt(?:-|$)|o\d+(?:-|$)|chatgpt(?:-|$)|codex(?:-|$))/iu;
+
+export function isOpenAiNativeModel(modelIdValue) {
+  const id = modelId(modelIdValue);
+  return Boolean(id) && OPENAI_NATIVE_MODEL.test(id);
 }
 
 const OPENAI_REASONING_MODEL = /(?:^|[._-])(?:gpt-5(?:[._-]|$)|o[134](?:[._-]|$))/iu;
@@ -1047,18 +1075,59 @@ function dshProviderProfile(
   baseUrl,
   models,
   {
+    api = "openai-completions",
     credentialRef = DSH_ACCOUNT_CREDENTIAL_REF,
-    displayName = "4Router NewAPI",
+    displayName = "BOTCF NewAPI",
     modelProfiles,
   } = {},
 ) {
+  const responseProtocol = api === "openai-responses";
   return {
     apiKeyEnv: credentialRef,
     displayName,
-    api: "openai-completions",
+    api,
     baseURL: `${normalizeNewApiUrl(baseUrl)}${/\/v1$/iu.test(baseUrl) ? "" : "/v1"}`,
-    models: models.map((id) => modelProfiles?.get(id) || newApiModelProfile(id)),
+    models: models.map((id) => {
+      const profile = modelProfiles?.get(id) || newApiModelProfile(id);
+      if (!responseProtocol || !profile.compat) return profile;
+      const nativeProfile = { ...profile };
+      delete nativeProfile.compat;
+      return nativeProfile;
+    }),
   };
+}
+
+function newApiProtocolRoutes(models, {
+  baseRouteId,
+  openAiRouteId,
+  credentialRef,
+  displayName,
+  modelProfiles,
+} = {}) {
+  const completions = models.filter((id) => !isOpenAiNativeModel(id));
+  const responses = models.filter(isOpenAiNativeModel);
+  return Object.freeze([
+    ...(completions.length
+      ? [{
+          routeId: baseRouteId,
+          credentialRef,
+          displayName: responses.length ? `${displayName} · 兼容模型` : displayName,
+          api: "openai-completions",
+          models: completions,
+          modelProfiles,
+        }]
+      : []),
+    ...(responses.length
+      ? [{
+          routeId: openAiRouteId,
+          credentialRef,
+          displayName: `${displayName} · OpenAI`,
+          api: "openai-responses",
+          models: responses,
+          modelProfiles,
+        }]
+      : []),
+  ]);
 }
 
 function settingsNamespace(settings, namespace) {
@@ -1070,6 +1139,7 @@ function settingsNamespace(settings, namespace) {
 export async function configureDshAccountRoute({
   dshUrl,
   platformUrl,
+  openAiBaseUrl = "",
   apiKey,
   models,
   fetchImpl = fetch,
@@ -1077,7 +1147,7 @@ export async function configureDshAccountRoute({
 }) {
   const modelIds = normalizedModelIds(models);
   if (!apiKey || !modelIds.length) {
-    throw new Error("4Router 模型授权缺少 Key 或模型列表");
+    throw new Error("BOTCF 模型授权缺少 Key 或模型列表");
   }
   const options = { fetchImpl, timeoutMs };
   const settings = await dshCall(dshUrl, "settings.describe", {}, options);
@@ -1086,8 +1156,17 @@ export async function configureDshAccountRoute({
   if (!providerNamespace) {
     throw new Error("DSH 缺少模型路由设置能力");
   }
+  const existingProviders = record(record(providerNamespace.value)?.providers) || {};
 
   const preferredModel = modelIds[0];
+  const routes = newApiProtocolRoutes(modelIds, {
+    baseRouteId: DSH_ACCOUNT_ROUTE_ID,
+    openAiRouteId: DSH_ACCOUNT_OPENAI_ROUTE_ID,
+    credentialRef: DSH_ACCOUNT_CREDENTIAL_REF,
+    displayName: "BOTCF NewAPI",
+  });
+  const preferredRoute = routes.find((route) => route.models.includes(preferredModel));
+  if (!preferredRoute) throw new Error("BOTCF 未能识别默认模型协议");
 
   await dshCall(
     dshUrl,
@@ -1101,27 +1180,41 @@ export async function configureDshAccountRoute({
     {
       ns: DSH_SETTINGS_NAMESPACE,
       ops: [
-        {
+        ...routes.map((route) => ({
           op: "set",
-          path: ["providers", DSH_ACCOUNT_ROUTE_ID],
-          value: dshProviderProfile(platformUrl, modelIds),
-        },
+          path: ["providers", route.routeId],
+          value: dshProviderProfile(
+            route.api === "openai-responses" && normalizeNewApiUrl(openAiBaseUrl)
+              ? openAiBaseUrl
+              : platformUrl,
+            route.models,
+            route,
+          ),
+        })),
+        ...[DSH_ACCOUNT_ROUTE_ID, DSH_ACCOUNT_OPENAI_ROUTE_ID]
+          .filter(
+            (routeId) =>
+              Object.prototype.hasOwnProperty.call(existingProviders, routeId) &&
+              !routes.some((route) => route.routeId === routeId),
+          )
+          .map((routeId) => ({ op: "unset", path: ["providers", routeId] })),
       ],
       expectedRevision: providerNamespace.revision,
     },
     options,
   );
   const catalog = await dshCall(dshUrl, "llm.models", {}, options);
-  const group = Array.isArray(catalog?.groups)
-    ? catalog.groups.find((item) => item?.id === DSH_ACCOUNT_ROUTE_ID)
-    : null;
-  if (!group || !Array.isArray(group.models) || !group.models.length) {
-    const failure = Array.isArray(catalog?.failures)
-      ? catalog.failures.find((item) => item?.id === DSH_ACCOUNT_ROUTE_ID)
-      : null;
-    throw new Error(
-      text(failure?.message) || "4Router 模型路由尚未在 DSH 中生效",
-    );
+  const groups = Array.isArray(catalog?.groups) ? catalog.groups : [];
+  for (const route of routes) {
+    const group = groups.find((item) => item?.id === route.routeId);
+    if (!group || !Array.isArray(group.models) || !group.models.length) {
+      const failure = Array.isArray(catalog?.failures)
+        ? catalog.failures.find((item) => item?.id === route.routeId)
+        : null;
+      throw new Error(
+        text(failure?.message) || "BOTCF 模型路由尚未在 DSH 中生效",
+      );
+    }
   }
   const sessionList = await dshCall(dshUrl, "session.list", {}, options);
   const blankSession = Array.isArray(sessionList?.items)
@@ -1137,13 +1230,13 @@ export async function configureDshAccountRoute({
     "session.selectModel",
     {
       sessionId,
-      provider: DSH_ACCOUNT_ROUTE_ID,
+      provider: preferredRoute.routeId,
       model: preferredModel,
     },
     options,
   );
   return Object.freeze({
-    provider: DSH_ACCOUNT_ROUTE_ID,
+    provider: preferredRoute.routeId,
     model: preferredModel,
     modelCount: modelIds.length,
     sessionId,
@@ -1153,6 +1246,7 @@ export async function configureDshAccountRoute({
 export async function configureDshTokenRoutes({
   dshUrl,
   platformUrl,
+  openAiBaseUrl = "",
   tokenAuthorizations,
   models,
   modelMetadata = [],
@@ -1169,7 +1263,7 @@ export async function configureDshTokenRoutes({
       )
     : [];
   if (!modelIds.length || !authorizations.length) {
-    throw new Error("4Router 没有可同步的启用令牌或模型");
+    throw new Error("BOTCF 没有可同步的启用令牌或模型");
   }
   const metadata = modelMetadataById(modelMetadata);
   const overrides = reasoningOverridesRecord(reasoningOverrides);
@@ -1189,13 +1283,19 @@ export async function configureDshTokenRoutes({
       return {
         token,
         apiKey,
-        routeId: dshTokenRouteId(token.id),
         credentialRef: dshTokenCredentialRef(token.id),
         models: routeModels,
       };
     })
     .filter(Boolean);
   if (!desired.length) throw new Error("启用令牌的模型白名单与账号模型没有交集");
+  const desiredRoutes = desired.flatMap((item) => newApiProtocolRoutes(item.models, {
+    baseRouteId: dshTokenRouteId(item.token.id),
+    openAiRouteId: dshTokenOpenAiRouteId(item.token.id),
+    credentialRef: item.credentialRef,
+    displayName: `BOTCF · ${text(item.token.name).slice(0, 60) || `令牌 ${item.token.id}`}`,
+    modelProfiles,
+  }).map((route) => ({ ...route, token: item.token })));
 
   const options = { fetchImpl, timeoutMs };
   const settings = await dshCall(dshUrl, "settings.describe", {}, options);
@@ -1203,10 +1303,12 @@ export async function configureDshTokenRoutes({
   const namespace = settingsNamespace(settings, DSH_SETTINGS_NAMESPACE);
   if (!namespace) throw new Error("DSH 缺少模型路由设置能力");
   const existing = record(record(namespace.value)?.providers) || {};
-  const desiredIds = new Set(desired.map((item) => item.routeId));
+  const desiredIds = new Set(desiredRoutes.map((item) => item.routeId));
   const staleIds = Object.keys(existing).filter(
     (id) =>
-      (id === DSH_ACCOUNT_ROUTE_ID || id.startsWith(DSH_TOKEN_ROUTE_PREFIX)) &&
+      (id === DSH_ACCOUNT_ROUTE_ID ||
+        id === DSH_ACCOUNT_OPENAI_ROUTE_ID ||
+        managedTokenRouteId(id)) &&
       !desiredIds.has(id),
   );
 
@@ -1219,14 +1321,21 @@ export async function configureDshTokenRoutes({
     );
   }
   const ops = [
-    ...desired.map((item) => ({
+    ...desiredRoutes.map((item) => ({
       op: "set",
       path: ["providers", item.routeId],
-      value: dshProviderProfile(platformUrl, item.models, {
-        credentialRef: item.credentialRef,
-        displayName: `4Router · ${text(item.token.name).slice(0, 60) || `令牌 ${item.token.id}`}`,
-        modelProfiles,
-      }),
+      value: dshProviderProfile(
+        item.api === "openai-responses" && normalizeNewApiUrl(openAiBaseUrl)
+          ? openAiBaseUrl
+          : platformUrl,
+        item.models,
+        {
+          api: item.api,
+          credentialRef: item.credentialRef,
+          displayName: item.displayName,
+          modelProfiles,
+        },
+      ),
     })),
     ...staleIds.map((id) => ({ op: "unset", path: ["providers", id] })),
   ];
@@ -1236,20 +1345,24 @@ export async function configureDshTokenRoutes({
     { ns: DSH_SETTINGS_NAMESPACE, ops, expectedRevision: namespace.revision },
     options,
   );
+  const desiredTokenIds = new Set(desired.map((item) => item.token.id));
+  const staleCredentialRefs = new Set();
   for (const id of staleIds) {
-    const tokenId = integer(id.slice(DSH_TOKEN_ROUTE_PREFIX.length));
-    const ref = id === DSH_ACCOUNT_ROUTE_ID
+    const tokenId = tokenIdFromRouteId(id);
+    const ref = id === DSH_ACCOUNT_ROUTE_ID || id === DSH_ACCOUNT_OPENAI_ROUTE_ID
       ? DSH_ACCOUNT_CREDENTIAL_REF
-      : tokenId > 0
+      : tokenId > 0 && !desiredTokenIds.has(tokenId)
         ? dshTokenCredentialRef(tokenId)
         : "";
-    if (!ref) continue;
+    if (ref) staleCredentialRefs.add(ref);
+  }
+  for (const ref of staleCredentialRefs) {
     await dshCall(dshUrl, "credentials.unset", { ref }, options);
   }
 
   const catalog = await dshCall(dshUrl, "llm.models", {}, options);
   const groups = Array.isArray(catalog?.groups) ? catalog.groups : [];
-  for (const item of desired) {
+  for (const item of desiredRoutes) {
     const group = groups.find((candidate) => candidate?.id === item.routeId);
     if (!group || !Array.isArray(group.models) || !group.models.length) {
       const failure = Array.isArray(catalog?.failures)
@@ -1260,6 +1373,11 @@ export async function configureDshTokenRoutes({
   }
 
   const preferred = desired.find((item) => item.token.id === selectedTokenId) || desired[0];
+  const preferredModel = preferred.models[0];
+  const preferredRoute = desiredRoutes.find(
+    (item) => item.token.id === preferred.token.id && item.models.includes(preferredModel),
+  );
+  if (!preferredRoute) throw new Error("BOTCF 未能识别默认模型协议");
   let sessionId = null;
   if (selectDefault) {
     const sessionList = await dshCall(dshUrl, "session.list", {}, options);
@@ -1274,7 +1392,7 @@ export async function configureDshTokenRoutes({
     await dshCall(
       dshUrl,
       "session.selectModel",
-      { sessionId, provider: preferred.routeId, model: preferred.models[0] },
+      { sessionId, provider: preferredRoute.routeId, model: preferredModel },
       options,
     );
   }
@@ -1285,12 +1403,13 @@ export async function configureDshTokenRoutes({
     )),
   );
   return Object.freeze({
-    provider: preferred.routeId,
-    model: preferred.models[0],
-    modelCount: desired.reduce((count, item) => count + item.models.length, 0),
+    provider: preferredRoute.routeId,
+    model: preferredModel,
+    modelCount: desiredRoutes.reduce((count, item) => count + item.models.length, 0),
     uniqueModelCount: new Set(desired.flatMap((item) => item.models)).size,
     reasoningModelCount: uniqueReasoningModels.size,
     tokenCount: desired.length,
+    routeCount: desiredRoutes.length,
     tokenIds: Object.freeze(desired.map((item) => item.token.id)),
     modelCapabilities: capabilities,
     sessionId,
@@ -1307,7 +1426,10 @@ export async function removeDshAccountRoute({
   const namespace = settingsNamespace(settings, DSH_SETTINGS_NAMESPACE);
   const providers = record(record(namespace?.value)?.providers) || {};
   const routeIds = Object.keys(providers).filter(
-    (id) => id === DSH_ACCOUNT_ROUTE_ID || id.startsWith(DSH_TOKEN_ROUTE_PREFIX),
+    (id) =>
+      id === DSH_ACCOUNT_ROUTE_ID ||
+      id === DSH_ACCOUNT_OPENAI_ROUTE_ID ||
+      managedTokenRouteId(id),
   );
   if (namespace && routeIds.length) {
     await dshCall(
@@ -1323,7 +1445,7 @@ export async function removeDshAccountRoute({
   }
   const refs = new Set([DSH_ACCOUNT_CREDENTIAL_REF]);
   for (const id of routeIds) {
-    const tokenId = integer(id.slice(DSH_TOKEN_ROUTE_PREFIX.length));
+    const tokenId = tokenIdFromRouteId(id);
     if (tokenId > 0) refs.add(dshTokenCredentialRef(tokenId));
   }
   for (const ref of refs) {
@@ -1488,7 +1610,7 @@ function reasoningOverrideScope(platformUrl, userId) {
   const route = normalizeNewApiUrl(platformUrl);
   const id = text(userId);
   if (!route || !id || id.length > 128 || /[\r\n\0]/u.test(id)) {
-    throw new Error("4Router 模型能力作用域无效");
+    throw new Error("BOTCF 模型能力作用域无效");
   }
   return `${route}\n${id}`;
 }
@@ -1601,6 +1723,7 @@ export function registerAuthIpc(options) {
           modelCount: currentUser.modelCount,
           uniqueModelCount: currentUser.uniqueModelCount,
           tokenCount: currentUser.tokenCount,
+          routeCount: currentUser.routeCount,
           reasoningModelCount: currentUser.reasoningModelCount,
           defaultModel: currentUser.defaultModel,
         }
@@ -1624,6 +1747,7 @@ export function registerAuthIpc(options) {
     const configured = await configureDshTokenRoutes({
       dshUrl: options.getRuntimeUrl(),
       platformUrl: authorized.platformUrl,
+      openAiBaseUrl: options.getNewApiOpenAiBaseUrl?.(authorized.platformUrl),
       tokenAuthorizations: authorized.tokenAuthorizations,
       models: authorized.models,
       modelMetadata: authorized.modelMetadata,
@@ -1639,6 +1763,7 @@ export function registerAuthIpc(options) {
       modelCount: configured.modelCount,
       uniqueModelCount: configured.uniqueModelCount,
       tokenCount: configured.tokenCount,
+      routeCount: configured.routeCount,
       reasoningModelCount: configured.reasoningModelCount,
       defaultModel: configured.model,
       models: authorized.models,
@@ -1680,7 +1805,7 @@ export function registerAuthIpc(options) {
 
   function requireConsoleSession() {
     if (!currentUser || !currentSession || !activeRoute) {
-      throw new NewApiError("请先登录 4Router", "credentials", false);
+      throw new NewApiError("请先登录 BOTCF", "credentials", false);
     }
   }
 
@@ -1700,6 +1825,7 @@ export function registerAuthIpc(options) {
     const configured = await configureDshTokenRoutes({
       dshUrl: options.getRuntimeUrl(),
       platformUrl: activeRoute,
+      openAiBaseUrl: options.getNewApiOpenAiBaseUrl?.(activeRoute),
       tokenAuthorizations: authorization.tokenAuthorizations,
       models: authorization.models,
       modelMetadata: authorization.modelMetadata,
@@ -1714,6 +1840,7 @@ export function registerAuthIpc(options) {
       modelCount: configured.modelCount,
       uniqueModelCount: configured.uniqueModelCount,
       tokenCount: configured.tokenCount,
+      routeCount: configured.routeCount,
       reasoningModelCount: configured.reasoningModelCount,
       defaultModel: configured.model,
       models: authorization.models,
@@ -1767,6 +1894,7 @@ export function registerAuthIpc(options) {
       }),
       sync: Object.freeze({
         registeredTokenCount: currentUser.tokenCount || 0,
+        registeredRouteCount: currentUser.routeCount || 0,
         routeModelCount: currentUser.modelCount || 0,
         uniqueModelCount: currentUser.uniqueModelCount || 0,
         reasoningModelCount: currentUser.reasoningModelCount || 0,
@@ -1844,7 +1972,7 @@ export function registerAuthIpc(options) {
         if (operation) await operation;
         return { ok: true, value: await consoleDashboard() };
       } catch (error) {
-        return publicFailure(error, "无法读取 4Router 控制台");
+        return publicFailure(error, "无法读取 BOTCF 控制台");
       }
     },
     "laobos:newapi:sync": async (event) => {
@@ -1861,7 +1989,7 @@ export function registerAuthIpc(options) {
         requireConsoleSession();
         const id = modelId(source?.modelId);
         if (!id || !(currentUser.models || []).includes(id)) {
-          throw new Error("模型不在当前 4Router 账号中");
+          throw new Error("模型不在当前 BOTCF 账号中");
         }
         await reasoningOverrideStore.set(
           reasoningOverrideScope(activeRoute, currentUser.userId),
@@ -1879,7 +2007,7 @@ export function registerAuthIpc(options) {
         requireConsoleSession();
         const id = modelId(source?.modelId);
         if (!id || !(currentUser.models || []).includes(id)) {
-          throw new Error("模型不在当前 4Router 账号中");
+          throw new Error("模型不在当前 BOTCF 账号中");
         }
         await reasoningOverrideStore.set(
           reasoningOverrideScope(activeRoute, currentUser.userId),
@@ -1974,7 +2102,7 @@ export function registerAuthIpc(options) {
     },
     "laobos:auth:open-app": (event) => {
       options.authorize(event);
-      if (!currentUser || !currentSession) throw new Error("请先登录 4Router");
+      if (!currentUser || !currentSession) throw new Error("请先登录 BOTCF");
       setTimeout(() => options.openMainApp(), 0);
       return { ok: true };
     },

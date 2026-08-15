@@ -19,7 +19,7 @@
     autoLogin.disabled = busy;
     passwordToggle.disabled = busy;
     submit.classList.toggle("loading", busy);
-    buttonLabel.textContent = busy ? label : "登录并进入4Router";
+    buttonLabel.textContent = busy ? label : "登录并开始工作";
   }
 
   function showMessage(value, success = false) {
@@ -41,7 +41,7 @@
 
   async function bootstrap() {
     if (!desktop?.auth) {
-      showMessage("桌面登录服务不可用，请重新启动4Router。");
+      showMessage("桌面登录服务不可用，请重新启动BOTCF。");
       submit.disabled = true;
       return;
     }
@@ -60,7 +60,7 @@
       if (result?.warning || result?.error) {
         showMessage(result.warning || result.error);
       }
-      readyLabel.textContent = "DSH Agent 已就绪";
+      readyLabel.textContent = "三橘已就位";
     } catch (error) {
       showMessage(error instanceof Error ? error.message : "无法检查登录状态");
       readyLabel.textContent = "登录服务需要重试";
@@ -87,7 +87,7 @@
       return;
     }
     setBusy(true);
-    readyLabel.textContent = "正在获取 4Router 模型授权";
+    readyLabel.textContent = "正在获取 BOTCF 模型授权";
     try {
       const result = await desktop.auth.login({
         username: username.value.trim(),
@@ -98,7 +98,7 @@
         showMessage(result?.error || "登录失败，请重试");
         readyLabel.textContent = result?.retryable
           ? "网络连接失败，可再次重试"
-          : "DSH Agent 已就绪";
+          : "三橘已就位";
         return;
       }
       password.value = "";

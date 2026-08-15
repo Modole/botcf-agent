@@ -24,7 +24,7 @@ function git(cwd, ...args) {
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), "laobos-git-service-"));
   await initializeGit(root, { branch: "main" });
-  git(root, "config", "user.name", "4Router测试");
+  git(root, "config", "user.name", "BOTCF测试");
   git(root, "config", "user.email", "git-test@localhost");
   return root;
 }
@@ -63,7 +63,7 @@ test("Git service supports empty repositories, untracked diffs and optimistic lo
     });
     assert.ok(state.head);
     assert.equal(state.commits[0].subject, "feat: first version");
-    assert.equal(git(root, "log", "-1", "--pretty=%an <%ae>").trim(), "4Router Agent <laobos-agent@local>");
+    assert.equal(git(root, "log", "-1", "--pretty=%an <%ae>").trim(), "BOTCF Agent <laobos-agent@local>");
     assert.deepEqual(state.changes, []);
   } finally {
     await rm(root, { recursive: true, force: true });

@@ -175,13 +175,13 @@ test("user message actions stay below every user bubble while edit/retry attach 
   assert.doesNotMatch(client, /:has\(\.lbs-conv-inline-action\)/);
 });
 
-test("the 4Router browser plugin injects Cordis services rather than package ids", async () => {
+test("the BOTCF browser plugin injects Cordis services rather than package ids", async () => {
   const client = await readFile(
     join(projectRoot, "packages", "laobos-system-tools", "lib", "client.js"),
     "utf8",
   );
   assert.match(client, /const inject = \["slots", "sessions"\]/);
-  assert.match(client, /const brandName = "4Router"/);
+  assert.match(client, /const brandName = "BOTCF"/);
   assert.match(client, /svg\.dataset\.laobosBrandIcon = "true"/);
   assert.match(client, /transform:scaleX\(-1\)/);
   assert.match(client, /document\.title = brandName/);
@@ -333,7 +333,7 @@ test("desktop runtime lifecycle boots DSH on a private random port", async () =>
     );
     assert.equal(brandManifest.status, 200);
     assert.match(brandManifest.headers.get("content-type") || "", /^application\/manifest\+json/);
-    assert.equal((await brandManifest.json()).name, "4Router");
+    assert.equal((await brandManifest.json()).name, "BOTCF");
     const brandIcon = await fetch(`${url}/laobos/api/system-tools/brand/icon.png`, {
       signal: AbortSignal.timeout(10_000),
     });

@@ -19,12 +19,12 @@ jobs:
       - run: npm ci
       - run: npm run audit:public
       - run: npm run desktop:installer -- --mac dmg --arm64
-      - run: node scripts/verify-packaged-runtime.mjs "out/installers/mac-arm64/4Router.app/Contents/Resources/app.asar"
-      - run: test "$(find out/installers -maxdepth 1 -name '4router-agent-*-macos-arm64.dmg' | wc -l | tr -d ' ')" = "1"
+      - run: node scripts/verify-packaged-runtime.mjs "out/installers/mac-arm64/BOTCF.app/Contents/Resources/app.asar"
+      - run: test "$(find out/installers -maxdepth 1 -name 'botcf-agent-*-macos-arm64.dmg' | wc -l | tr -d ' ')" = "1"
       - uses: actions/upload-artifact@v7
         with:
-          name: 4router-agent-macos-arm64
-          path: out/installers/4router-agent-*-macos-arm64.dmg
+          name: botcf-agent-macos-arm64
+          path: out/installers/botcf-agent-*-macos-arm64.dmg
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -44,14 +44,14 @@ jobs:
       - run: node scripts/verify-packaged-runtime.mjs "out/installers/win-unpacked/resources/app.asar"
       - shell: pwsh
         run: |
-          $installers = @(Get-ChildItem "out/installers/4router-agent-*-windows-x64-setup.exe")
+          $installers = @(Get-ChildItem "out/installers/botcf-agent-*-windows-x64-setup.exe")
           if ($installers.Count -ne 1) {
             throw "Windows installer was not generated."
           }
       - uses: actions/upload-artifact@v7
         with:
-          name: 4router-agent-windows-x64
-          path: out/installers/4router-agent-*-windows-x64-setup.exe
+          name: botcf-agent-windows-x64
+          path: out/installers/botcf-agent-*-windows-x64-setup.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

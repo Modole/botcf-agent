@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="public/4router-logo.png" width="128" alt="4Router Agent Logo">
+  <img src="public/botcf-logo.png" width="128" alt="BOTCF Agent Logo">
 </p>
 
-<h1 align="center">4Router Agent</h1>
+<h1 align="center">BOTCF Agent</h1>
 
 <p align="center">
   登录即可使用的本地 AI Agent 桌面客户端<br>
-  由 DeepSeek Harness 驱动，并与 4Router / NewAPI 账号、令牌、模型和路由状态原生集成。
+  由 DeepSeek Harness 驱动，并与 BOTCF / NewAPI 账号、令牌、模型和路由状态原生集成。
 </p>
 
 <p align="center">
@@ -16,23 +16,24 @@
 </p>
 
 > [!IMPORTANT]
-> 本仓库采用“源代码开放（source-available）、仅限非商业用途”的方式发布。它不属于 OSI 认证的开源软件；商业使用必须事先取得单独授权。完整条款见 [LICENSE](LICENSE)。
+> 本仓库采用“源代码开放（source-available）、仅限非商业用途”的方式发布。个人使用、学习、研究、修改与非商业再分发不另设项目方限制；任何商业使用均须事先取得书面授权。它不属于 OSI 认证的开源软件，完整条款见 [LICENSE](LICENSE)。
 
-4Router的 Agent 主引擎已经替换为 DeepSeek Harness（DSH）。开发服务与 Electron 桌面端都直接启动官方 DSH Web UI，不再经过 Pi Bridge；原 Vinext 界面和 Pi Bridge 源码仅作为兼容层保留。
+BOTCF的 Agent 主引擎已经替换为 DeepSeek Harness（DSH）。开发服务与 Electron 桌面端都直接启动官方 DSH Web UI，不再经过 Pi Bridge；原 Vinext 界面和 Pi Bridge 源码仅作为兼容层保留。
 
-## 为什么是 4Router Agent
+## 为什么是 BOTCF Agent
 
-- **登录即用**：使用 4Router 账号完成 NewAPI 授权，自动加载全部已启用 Token 与模型，无需手工复制 API Key。
+- **登录即用**：使用 BOTCF 账号完成 NewAPI 授权，自动加载全部已启用 Token 与模型，无需手工复制 API Key。
+- **OpenAI Codex 缓存链路**：NewAPI 中的 GPT、o 系列等 OpenAI 官方模型经本机受限适配层封装为 Codex Responses 请求，并按稳定提示词和工具前缀生成缓存亲和键；其他模型继续使用兼容协议。
 - **模型能力完整同步**：读取上游能力声明，并通过官方规则与用户覆盖补齐模型思考等级。
 - **账号与令牌控制台**：查看总额度、已用与剩余额度、请求统计，并创建、编辑、启停或删除 Token。
-- **渠道健康可见**：独立路由状态页展示可用性、延迟、PING 与近期检测历史；选模型时直接显示对应 4Router 渠道健康状态。
+- **渠道健康可见**：独立路由状态页展示可用性、延迟、PING 与近期检测历史；选模型时直接显示对应 BOTCF 渠道健康状态。
 - **本地优先**：凭据由桌面主进程和系统安全存储处理；DSH 服务仅监听本机回环地址。
 - **完整 Agent 工作台**：内置知识库、DAG 工作流、Skills、MCP、文件、Git、终端、浏览器、SSH 与应用管理。
 
 ## 第一次使用
 
-1. 从 [Releases](https://github.com/Modole/4router-agent/releases) 下载 macOS Apple 芯片版或 Windows x64 安装包。
-2. 启动 4Router Agent，并在登录页输入 4Router 账号。
+1. 从本项目的 Releases 页面下载 macOS Apple 芯片版或 Windows x64 安装包。
+2. 启动 BOTCF Agent，并在登录页输入 BOTCF 账号。
 3. 登录成功后，应用会自动同步账号下的 Token、模型与思考能力；直接新建会话即可使用。
 
 > 当前公开安装包未进行 Apple Developer ID 或 Windows Authenticode 商业证书签名。首次安装时系统可能显示“未知开发者”或“未知发布者”，请从本仓库 Releases 获取安装包并核对 SHA-256 校验值。
@@ -47,7 +48,7 @@ DeepSeek Harness 0.1.0-rc.6
       ├─ Agent presets（标准 / PTC / 极简 / 创造）
       ├─ Sandbox + Approval + Permission presets
       ├─ Plan 模式安全联动
-      └─ 4Router项目资源插件（知识库 / 工作流 / Skills / MCP）
+      └─ BOTCF项目资源插件（知识库 / 工作流 / Skills / MCP）
 ```
 
 DSH 只监听本机回环地址。Electron 使用随机端口启动运行时，渲染进程保持 `sandbox: true`、`nodeIntegration: false`，并拒绝网页权限请求。
@@ -71,17 +72,17 @@ Electron 开发模式：
 npm run desktop:dev
 ```
 
-桌面版启动后会先进入4Router登录页。使用 4Router 账号登录后，应用会自动完成以下工作：
+桌面版启动后会先进入BOTCF登录页。使用 BOTCF 账号登录后，应用会自动完成以下工作：
 
-- 在主线路与香港线路之间自动容灾登录
-- 读取账号中全部已启用 Token，并将每个 Token 注册为独立的 DSH 模型供应商
+- 在主线路 `https://edge-cn.botcf.com` 与备用线路 `https://botcf.com` 之间自动容灾登录
+- 读取账号中全部已启用 Token，并按协议注册独立的 DSH 模型供应商；OpenAI 官方模型通过本机 Codex 适配层走 `openai-responses`，其他模型走 `openai-completions`
 - 根据 Token 的模型白名单同步可用模型；优先沿用上次默认 Token，否则使用最新启用项
 - 将首个可用模型设为当前会话及后续新会话的默认模型
 - 通过 DSH 凭据服务单独保存 Key，不向页面返回明文
 
-勾选“在这台设备上自动登录”后，密码只会通过 Electron `safeStorage` 加密保存。可在“设置 > 4Router 控制台”查看账户总余额、已用额度、剩余额度和请求数，创建、编辑、启停或删除 Token，并手动重新同步全部模型路由；“设置 > 账号”保留账号摘要与退出登录。项目侧边栏的“路由状态”是独立页面，可查看 4Router Agent 路由的实时可用性、响应延迟、端点 PING、7 天可用率和近期检测记录，不属于用户设置。模型选择弹层还会只为“4Router · 令牌名”分组显示匹配渠道的健康条和逐模型状态点，其他提供方保持原样。默认服务地址为 `https://4router.net` 和 `https://hk.4router.net`；开发部署可通过逗号分隔的 `LAOBOS_NEWAPI_ROUTES` 覆盖。
+勾选“在这台设备上自动登录”后，密码只会通过 Electron `safeStorage` 加密保存。可在“设置 > BOTCF 控制台”查看账户总余额、已用额度、剩余额度和请求数，创建、编辑、启停或删除 Token，并手动重新同步全部模型路由；“设置 > 账号”保留账号摘要与退出登录。项目侧边栏的“渠道状态”读取 BOTCF 公开模型状态窗口，展示逐模型成功率、首字延迟、吞吐和最近一分钟趋势；模型状态接口暂时不可用时，自动降级为主、备用线路探测。默认服务地址为 `https://edge-cn.botcf.com` 和 `https://botcf.com`；开发部署可通过逗号分隔的 `BOTCF_NEWAPI_ROUTES` 覆盖（仍兼容旧的 `LAOBOS_NEWAPI_ROUTES`）。
 
-DSH 模型选择器采用三级来源解析思考等级：先读取 New API `/v1/models` 返回的显式能力声明，没有声明时按 New API 官方模型族和后缀规则推导，最后允许在“设置 > 4Router 控制台 > 模型思考能力”按模型手动覆盖或标记为不支持。控制台会显示每个模型当前使用的是“上游声明 / 官方规则 / 手动覆盖 / 未识别”哪一种来源；手动设置按服务地址与用户 ID 隔离，并具有最终优先级。普通且未声明能力的模型不会伪造思考等级，避免向不支持的上游发送无效参数。
+DSH 模型选择器采用三级来源解析思考等级：先读取 New API `/v1/models` 返回的显式能力声明，没有声明时按 New API 官方模型族和后缀规则推导，最后允许在“设置 > BOTCF 控制台 > 模型思考能力”按模型手动覆盖或标记为不支持。控制台会显示每个模型当前使用的是“上游声明 / 官方规则 / 手动覆盖 / 未识别”哪一种来源；手动设置按服务地址与用户 ID 隔离，并具有最终优先级。普通且未声明能力的模型不会伪造思考等级，避免向不支持的上游发送无效参数。
 
 ## 桌面安装包
 
@@ -153,11 +154,11 @@ npm run migrate:pi -- --apply
 macOS 默认数据目录：
 
 ```text
-~/Library/Application Support/laobos-dsh-newapi-4router/dsh
+~/Library/Application Support/botcf-dsh-agent/dsh
 ```
 
 Electron 登录资料、凭据引用、缓存与 DSH 数据统一放在独立的
-`laobos-dsh-newapi-4router` 用户目录，不会与旧版默认目录或参考项目的 `4Router/desktop` 数据目录共用。
+`botcf-dsh-agent` 用户目录，不会与旧版默认目录、参考项目的 `BOTCF平台` 目录或其他 BOTCF 桌面版本共用。可通过 `BOTCF_USER_DATA` 和 `BOTCF_DSH_HOME` 分别覆盖用户目录与 DSH 数据目录。
 可通过 `LAOBOS_USER_DATA` 覆盖整个应用数据目录，通过 `LAOBOS_DSH_HOME`
 单独指定 DSH 目录，通过 `LAOBOS_WORKSPACE` 指定默认工作区。
 
@@ -177,7 +178,7 @@ Electron 登录资料、凭据引用、缓存与 DSH 数据统一放在独立的
 - MCP 支持 stdio 与 streamable HTTP，以 Server、连接方式、连接目标、工具数量和连接状态的管理表展示；可启停、重连和删除，密钥只以遮罩返回界面
 - 插件市场源码内置于 `packages/laobos-market`，可在“设置 > 插件市场”搜索、安装和管理带有 `dsh-plugin` topic 的插件；代理地址和上传账号默认留空，由使用者自行配置
 - 管理页支持右栏折叠按钮、再次点击当前菜单项、页面“收起”按钮和 Esc 快速返回对话；未保存的 Skills/MCP 修改会先确认
-- 设置中的“系统提示词”默认展示可编辑的“WINDes_”身份，以 `order: 39` 注册在 preset persona 与旧迁移指令之后、工具说明之前；用户修改姓名或角色后会覆盖冲突设定，不会保留旧名称作为别名
+- 设置中的“系统提示词”默认展示可编辑的“三橘”身份，以 `order: 39` 注册在 preset persona 与旧迁移指令之后、工具说明之前；用户修改姓名或角色后会覆盖冲突设定，不会保留旧名称作为别名
 - 实体插件清单与虚拟工作流插件统一使用 DSH 官方“设置 > Plugins”页面，不占用项目主侧栏
 - HTTP 管理接口只接受本机请求并校验 Origin
 
@@ -197,9 +198,9 @@ Electron 登录资料、凭据引用、缓存与 DSH 数据统一放在独立的
 - 浏览器插件：使用隔离的 `WebContentsView` 预览 HTTP(S) 地址；BrowserOps daemon 仅在用户点击后启动，并可随时停止
 - SSH 插件：密码和私钥使用系统 `safeStorage` 加密，主机密钥采用 TOFU 校验，发生变更时阻止连接
 - 应用管理插件：登记、探测、启动、停止和查看日志；进程始终以 `shell: false` 启动，“移出管理”不会删除项目文件
-- 账号授权：登录页直接对接 4Router/NewAPI，会自动获取 Token 和模型并写入 DSH 原生模型路由；密码只在用户启用自动登录时通过系统安全存储加密落盘
+- 账号授权：登录页直接对接 BOTCF/NewAPI，会自动获取 Token 和模型并写入 DSH 原生模型路由；密码只在用户启用自动登录时通过系统安全存储加密落盘
 
-删除的会话会先归档，再移动到 DSH Home 下的4Router回收站；不会直接永久擦除。Terminal、BrowserOps、SSH 和应用管理均为独立 DSH 客户端插件，配置位于 `config/laobos.cordis.patch.yml`。修改终端或 SSH 的 JSX 源码后，可单独重建浏览器插件：
+删除的会话会先归档，再移动到 DSH Home 下的BOTCF回收站；不会直接永久擦除。Terminal、BrowserOps、SSH 和应用管理均为独立 DSH 客户端插件，配置位于 `config/laobos.cordis.patch.yml`。修改终端或 SSH 的 JSX 源码后，可单独重建浏览器插件：
 
 ```bash
 npm run build:desktop-plugins
@@ -246,7 +247,8 @@ npm run audit:public
 
 - 允许符合许可定义的个人学习、研究、实验和非商业组织使用。
 - 允许在许可范围内修改和再分发，但必须保留许可条款及 Required Notice。
+- 除禁止商业使用和许可证要求的必要声明外，项目方不附加额外使用限制。
 - 任何商业使用、预期商业应用或商业分发均须另行取得书面授权。
-- “4Router”名称、Logo 和其他品牌标识不因源码许可而授予商标权。
+- “BOTCF”名称、Logo 和其他品牌标识不因源码许可而授予商标权。
 
 第三方组件以及内置插件市场继续适用各自的许可证，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。如本说明与 LICENSE 冲突，以 LICENSE 原文为准。

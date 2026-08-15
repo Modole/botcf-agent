@@ -26,7 +26,7 @@ export const Config = z.object({
   fallbackPreset: z.string().default("workspace-write"),
 });
 
-export const DEFAULT_SYSTEM_PROMPT = `你的名字是WINDes_。
+export const DEFAULT_SYSTEM_PROMPT = `你的名字是三橘。
 
 直接回应用户的问题。除非用户明确询问，否则不要主动介绍底层模型、运行框架或罗列能力清单。`;
 
@@ -160,7 +160,7 @@ function gitWorkspace(workspacePath, exec) {
   const candidate = path.resolve(workspacePath, typeof requested === "string" ? requested : ".");
   const relative = path.relative(workspacePath, candidate);
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
-    throw new SystemToolsError("WORKSPACE_BOUNDARY", "当前会话工作区超出4Router授权范围。", 403);
+    throw new SystemToolsError("WORKSPACE_BOUNDARY", "当前会话工作区超出BOTCF授权范围。", 403);
   }
   return candidate;
 }
@@ -213,9 +213,9 @@ function importedContext(dshHome, workspace) {
   const system = readText(path.join(root, "SYSTEM.md"));
   const memory = manifest.memoryEnabled === false ? "" : readText(path.join(root, "MEMORY.md"));
   const project = workspace ? readText(path.join(workspace, ".pi", "SYSTEM.md")) : "";
-  if (system) sections.push(`# 4Router用户系统指令\n\n${system}`);
+  if (system) sections.push(`# BOTCF用户系统指令\n\n${system}`);
   if (project) sections.push(`# 当前项目的 Pi 兼容指令\n\n${project}`);
-  if (memory) sections.push(`# 4Router长期记忆\n\n以下内容是用户管理的持久上下文；除非用户明确要求，否则不要改写。\n\n${memory}`);
+  if (memory) sections.push(`# BOTCF长期记忆\n\n以下内容是用户管理的持久上下文；除非用户明确要求，否则不要改写。\n\n${memory}`);
   return sections.join("\n\n");
 }
 
@@ -497,7 +497,7 @@ export function apply(ctx, config) {
     }
     for (const workflow of store.listPublishedWorkflows().filter((item) => item.enabled)) {
       if (names.has(workflow.toolName)) {
-        ctx.logger.warn(`跳过重复的4Router工具名：${workflow.toolName}`);
+        ctx.logger.warn(`跳过重复的BOTCF工具名：${workflow.toolName}`);
         continue;
       }
       names.add(workflow.toolName);
@@ -697,7 +697,7 @@ export function apply(ctx, config) {
         let value;
 
         if (req.method === "GET" && route === "/brand/icon.png") {
-          const icon = readFileSync(new URL("../../../public/4router-logo.png", import.meta.url));
+          const icon = readFileSync(new URL("../../../public/botcf-logo.png", import.meta.url));
           res.writeHead(200, {
             "content-type": "image/png",
             "cache-control": "public, max-age=86400, immutable",
@@ -708,8 +708,8 @@ export function apply(ctx, config) {
         } else if (req.method === "GET" && route === "/brand/manifest.webmanifest") {
           const manifest = Buffer.from(JSON.stringify({
             id: "/",
-            name: "4Router",
-            short_name: "4Router",
+            name: "BOTCF",
+            short_name: "BOTCF",
             start_url: "/",
             scope: "/",
             display: "standalone",

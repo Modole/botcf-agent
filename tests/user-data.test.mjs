@@ -8,7 +8,7 @@ import {
   resolveLaobosUserDataPath,
 } from "../desktop/user-data.mjs";
 
-test("desktop data is isolated from legacy 劳博士 and 4Router paths", () => {
+test("desktop data is isolated from legacy and BOTCF platform paths", () => {
   const appData = path.resolve("/tmp/application-data");
   const userData = resolveLaobosUserDataPath(appData);
 
@@ -17,7 +17,9 @@ test("desktop data is isolated from legacy 劳博士 and 4Router paths", () => {
     path.join(appData, LAOBOS_USER_DATA_DIRECTORY),
   );
   assert.notEqual(userData, path.join(appData, "劳博士"));
-  assert.notEqual(userData, path.join(appData, "4Router", "desktop"));
+  assert.notEqual(userData, path.join(appData, "BOTCF", "desktop"));
+  assert.notEqual(userData, path.join(appData, "BOTCF平台"));
+  assert.equal(LAOBOS_USER_DATA_DIRECTORY, "botcf-dsh-agent");
   assert.equal(
     resolveLaobosSessionDataPath(userData),
     path.join(userData, "session"),
