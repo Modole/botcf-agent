@@ -34,11 +34,11 @@ if (process.platform !== "darwin") {
 }
 
 const [outputDirectory] = await packageDesktop();
-const appPath = path.join(outputDirectory, "劳博士.app");
+const appPath = path.join(outputDirectory, "4Router.app");
 const makeDirectory = path.join(projectRoot, "out", "make");
 const artifactBase = path.join(
   makeDirectory,
-  `laobos-studio-${packageJson.version}-${process.platform}-${process.arch}`,
+  `4router-agent-${packageJson.version}-${process.platform}-${process.arch}`,
 );
 await rm(makeDirectory, { recursive: true, force: true });
 await mkdir(makeDirectory, { recursive: true });
@@ -66,7 +66,7 @@ await run("ditto", [
 await run("hdiutil", [
   "create",
   "-volname",
-  "劳博士",
+  "4Router",
   "-srcfolder",
   appPath,
   "-ov",

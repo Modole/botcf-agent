@@ -177,7 +177,7 @@ window.__ModuleLoader__.load({
       if (!state && !error) return <div className="lbs-preview-empty">正在检查 Git 状态…</div>;
       if (state && !state.isRepository) return <div className="lbs-git-onboarding">
         <strong>这个项目还没有版本记录</strong>
-        <p>启用后，劳博士可以为项目创建本地提交和任务分支；远端发布仍由你确认。</p>
+        <p>启用后，4Router可以为项目创建本地提交和任务分支；远端发布仍由你确认。</p>
         <code>{state.root}</code>
         <button className="lbs-wb-button primary" disabled={busy} onClick={() => window.confirm(`在以下目录启用 Git 版本管理？\n${state.root}`) && update(() => bridge().git.init({ root, branch: "main" }), "Git 版本管理已启用")}>启用版本管理</button>
         {error ? <div className="lbs-wb-error">{error}</div> : null}

@@ -1,4 +1,4 @@
-# 劳博士的产品级覆盖。核心运行时保持使用官方 DSH 包，便于后续升级。
+# 4Router的产品级覆盖。核心运行时保持使用官方 DSH 包，便于后续升级。
 - id: permission
   config:
     defaultPreset: workspace-write
@@ -26,6 +26,10 @@
         databasePath: !!js dshHomePath('data/system-tools.db')
         planPreset: read-only
         fallbackPreset: workspace-write
+    - id: laobos-newapi-console
+      name: '@laobos/dsh-newapi-console'
+    - id: laobos-route-status
+      name: '@laobos/dsh-route-status'
     - id: laobos-conversation-tools
       name: '@laobos/dsh-conversation-tools'
     - id: laobos-file-attachments

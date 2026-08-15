@@ -139,7 +139,7 @@ window.__ModuleLoader__.load({
           rows.push(`<section class="message user"><header>用户</header>${projected.text ? `<div>${escapeHtml(projected.text).replaceAll("\n", "<br>")}</div>` : ""}${fileRows}</section>`);
         } else if (kind === "assistant") {
           const text = assistantText(node);
-          if (text) rows.push(`<section class="message assistant"><header>劳博士</header><div>${escapeHtml(text).replaceAll("\n", "<br>")}</div></section>`);
+          if (text) rows.push(`<section class="message assistant"><header>WINDes_</header><div>${escapeHtml(text).replaceAll("\n", "<br>")}</div></section>`);
         } else if (kind === "turn-error" || kind === "retry" || kind === "turn-max-tokens") {
           rows.push(`<details class="activity"><summary>运行记录：${escapeHtml(kind)}</summary><pre>${escapeHtml(cleanText(node?.data?.message || node?.data?.error || ""))}</pre></details>`);
         } else if (kind === "tool-result") {
@@ -147,7 +147,7 @@ window.__ModuleLoader__.load({
         }
       }
       const exportedAt = new Date().toLocaleString("zh-CN");
-      return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>${escapeHtml(title)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{color:#242424;font:14px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0}h1{font-size:23px;margin:0 0 4px}.meta{border-bottom:1px solid #ddd;color:#777;font-size:11px;margin-bottom:20px;padding-bottom:12px}.message{break-inside:avoid;border:1px solid #ddd;border-radius:10px;margin:0 0 12px;padding:12px 14px}.message header{color:#666;font-size:11px;font-weight:700;margin-bottom:6px}.user{background:#f4f7ff}.assistant{background:#fff}.file{background:#fff;border:1px solid #d9deea;border-radius:8px;margin-top:8px;padding:8px 10px}.file strong,.file small{display:block}.file small{color:#667085;font:9px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.activity{break-inside:avoid;border-left:3px solid #ccc;color:#555;margin:8px 0;padding:4px 10px}.activity summary{cursor:default;font-size:11px}.activity pre{font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}footer{border-top:1px solid #ddd;color:#888;font-size:10px;margin-top:24px;padding-top:8px}</style></head><body><h1>${escapeHtml(title)}</h1><div class="meta">会话 ${escapeHtml(sessionId)} · 导出于 ${escapeHtml(exportedAt)}</div>${rows.join("")}<footer>由劳博士导出</footer></body></html>`;
+      return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>${escapeHtml(title)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{color:#242424;font:14px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0}h1{font-size:23px;margin:0 0 4px}.meta{border-bottom:1px solid #ddd;color:#777;font-size:11px;margin-bottom:20px;padding-bottom:12px}.message{break-inside:avoid;border:1px solid #ddd;border-radius:10px;margin:0 0 12px;padding:12px 14px}.message header{color:#666;font-size:11px;font-weight:700;margin-bottom:6px}.user{background:#f4f7ff}.assistant{background:#fff}.file{background:#fff;border:1px solid #d9deea;border-radius:8px;margin-top:8px;padding:8px 10px}.file strong,.file small{display:block}.file small{color:#667085;font:9px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.activity{break-inside:avoid;border-left:3px solid #ccc;color:#555;margin:8px 0;padding:4px 10px}.activity summary{cursor:default;font-size:11px}.activity pre{font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}footer{border-top:1px solid #ddd;color:#888;font-size:10px;margin-top:24px;padding-top:8px}</style></head><body><h1>${escapeHtml(title)}</h1><div class="meta">会话 ${escapeHtml(sessionId)} · 导出于 ${escapeHtml(exportedAt)}</div>${rows.join("")}<footer>由4Router导出</footer></body></html>`;
     }
 
     async function exportConversation(ctx, sessionId) {
@@ -164,7 +164,7 @@ window.__ModuleLoader__.load({
         pages += 1;
       }
       const row = ctx.sessions.list.getSnapshot().byId[sessionId];
-      const title = cleanText(row?.title) || "劳博士会话";
+      const title = cleanText(row?.title) || "4Router会话";
       return bridge.pdf.exportConversation({
         html: conversationHtml(sessionId, title, snapshot),
         suggestedName: title,
@@ -174,7 +174,7 @@ window.__ModuleLoader__.load({
     async function deleteConversation(ctx, sessionId) {
       const row = ctx.sessions.list.getSnapshot().byId[sessionId];
       const title = cleanText(row?.title) || "当前会话";
-      if (!window.confirm(`确定删除“${title}”吗？\n\n会话会先停止并归档，再移动到劳博士回收站。`)) return false;
+      if (!window.confirm(`确定删除“${title}”吗？\n\n会话会先停止并归档，再移动到4Router回收站。`)) return false;
       const session = ctx.sessions.binding(sessionId)?.session;
       if (session) {
         await session.open();
@@ -194,7 +194,7 @@ window.__ModuleLoader__.load({
       return h("div", { className: "lbs-conv-overlay", role: "presentation", onMouseDown: (event) => { if (event.target === event.currentTarget && !busy) onCancel(); } },
         h("div", { className: "lbs-conv-dialog", role: "dialog", "aria-modal": true, "aria-labelledby": "lbs-edit-title" },
           h("h2", { id: "lbs-edit-title" }, "编辑上一轮并重新发送"),
-          h("p", null, "原会话不会被改写；劳博士会从上一稳定轮次创建一个新分支。"),
+          h("p", null, "原会话不会被改写；4Router会从上一稳定轮次创建一个新分支。"),
           h("textarea", { ref: area, value, disabled: busy, onChange: (event) => setValue(event.target.value), onKeyDown: (event) => { if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && canSubmit && !busy) onConfirm(value); } }),
           h("footer", null,
             h("button", { className: "lbs-conv-secondary", disabled: busy, onClick: onCancel }, "取消"),

@@ -1,7 +1,10 @@
 import path from "node:path";
 import { realpath, stat } from "node:fs/promises";
 
-export function assertTrustedDesktopSender(event, { getMainWindow, getRuntimeUrl }) {
+export function assertTrustedDesktopSender(
+  event,
+  { getMainWindow, getRuntimeUrl, getLoginUrl },
+) {
   const window = getMainWindow();
   if (!window || window.isDestroyed() || event.sender !== window.webContents) {
     throw new Error("未经授权的桌面调用。 ");
@@ -9,7 +12,10 @@ export function assertTrustedDesktopSender(event, { getMainWindow, getRuntimeUrl
 
   const runtimeUrl = getRuntimeUrl();
   const senderUrl = event.senderFrame?.url || event.sender.getURL();
-  if (!runtimeUrl || !sameOrigin(senderUrl, runtimeUrl)) {
+  const loginUrl = getLoginUrl?.();
+  const fromRuntime = runtimeUrl && sameOrigin(senderUrl, runtimeUrl);
+  const fromLogin = loginUrl && sameDocument(senderUrl, loginUrl);
+  if (!fromRuntime && !fromLogin) {
     throw new Error("桌面调用来源不受信任。 ");
   }
 }
@@ -50,6 +56,20 @@ export function boundedString(value, label, maxLength = 4096) {
 function sameOrigin(left, right) {
   try {
     return new URL(left).origin === new URL(right).origin;
+  } catch {
+    return false;
+  }
+}
+
+function sameDocument(left, right) {
+  try {
+    const leftUrl = new URL(left);
+    const rightUrl = new URL(right);
+    return (
+      leftUrl.protocol === rightUrl.protocol &&
+      leftUrl.host === rightUrl.host &&
+      leftUrl.pathname === rightUrl.pathname
+    );
   } catch {
     return false;
   }

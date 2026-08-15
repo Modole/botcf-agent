@@ -25,15 +25,15 @@ async function render() {
   );
 }
 
-test("server-renders the 劳博士 shell", async () => {
+test("server-renders the 4Router shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>劳博士 — Agent 客户端<\/title>/i);
+  assert.match(html, /<title>4Router — Agent 客户端<\/title>/i);
   assert.match(html, /New task/);
-  assert.match(html, /劳博士 Agent/);
+  assert.match(html, /4Router Agent/);
   assert.match(html, /系统提示词/);
   assert.match(html, /AI Keys/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);

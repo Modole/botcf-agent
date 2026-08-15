@@ -30,7 +30,7 @@ const source = explicitBinary
 if (!existsSync(source)) {
   throw new Error(
     [
-      `找不到可打包的劳博士引擎：${source}`,
+      `找不到可打包的4Router引擎：${source}`,
       "请先在相邻 pi-mono 中构建当前平台二进制，",
       "或设置 PI_STUDIO_PACKAGE_PI_BIN 指向已有的引擎可执行文件。",
     ].join("\n"),
@@ -48,4 +48,4 @@ await rm(destinationDirectory, { recursive: true, force: true });
 await mkdir(destinationDirectory, { recursive: true });
 await cp(sourceDirectory, destinationDirectory, { recursive: true });
 if (process.platform !== "win32") await chmod(destination, 0o755);
-console.log(`已准备劳博士引擎：resources/pi/${platformDirectory}/${executable}`);
+console.log(`已准备4Router引擎：resources/pi/${platformDirectory}/${executable}`);

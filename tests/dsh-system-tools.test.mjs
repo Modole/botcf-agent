@@ -79,7 +79,7 @@ test("DSH system-tools store preserves knowledge CRUD/search and published workf
   try {
     const collection = store.upsertCollection({
       name: "项目规范",
-      description: "劳博士项目规范",
+      description: "4Router项目规范",
       agentEnabled: true,
       toolName: "search_project_rules",
       retrievalMode: "fast",
@@ -103,12 +103,12 @@ test("DSH system-tools store preserves knowledge CRUD/search and published workf
     assert.equal(published.enabled, true);
     const result = await store.runWorkflow(
       workflow.id,
-      { message: "劳博士", count: 4 },
+      { message: "4Router", count: 4 },
       {},
       published.version,
     );
     assert.deepEqual(result.output, {
-      greeting: "你好，劳博士！",
+      greeting: "你好，4Router！",
       double: 8,
       verdict: "large",
     });
@@ -266,7 +266,7 @@ test("DSH knowledge tools let the Agent create and manage its default collection
     });
     const identitySection = promptSections.get("laobos:user-system-prompt");
     assert.equal(identitySection.order, 39);
-    assert.match(identitySection.text(), /你的名字是劳博士/u);
+    assert.match(identitySection.text(), /你的名字是WINDes_/u);
     assert.deepEqual(
       [...registeredTools.keys()].filter((name) => name.startsWith("knowledge_")).sort(),
       ["knowledge_delete", "knowledge_manager", "knowledge_search"],
@@ -453,12 +453,12 @@ test("system prompt and MCP settings persist locally with secret masking", async
 });
 
 test("user-managed Agent identity replaces the default name without keeping aliases", () => {
-  assert.match(DEFAULT_SYSTEM_PROMPT, /你的名字是劳博士/u);
+  assert.match(DEFAULT_SYSTEM_PROMPT, /你的名字是WINDes_/u);
 
   const prompt = formatUserSystemPrompt("你的名字是小劳同学。");
   assert.match(prompt, /你的名字是小劳同学/u);
   assert.match(prompt, /只使用这里指定的姓名和身份/u);
-  assert.doesNotMatch(prompt, /你的名字是劳博士/u);
+  assert.doesNotMatch(prompt, /你的名字是WINDes_/u);
   assert.equal(formatUserSystemPrompt("  \n  "), "");
 });
 

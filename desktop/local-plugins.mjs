@@ -16,6 +16,8 @@ import { resolvePhysicalAsarPath } from "../scripts/ensure-node-pty-helper.mjs";
 
 export const bundledPluginNames = [
   "laobos-system-tools",
+  "laobos-newapi-console",
+  "laobos-route-status",
   "laobos-conversation-tools",
   "laobos-file-attachments",
   "laobos-workspace-tools",

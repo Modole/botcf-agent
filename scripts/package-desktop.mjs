@@ -13,12 +13,14 @@ export async function packageDesktop() {
   const outputPaths = await packager({
     dir: projectRoot,
     out: path.join(projectRoot, "out"),
-    name: "劳博士",
-    executableName: "laobos-studio",
-    appBundleId: "com.laobos.studio",
+    name: "4Router",
+    executableName: "4router-agent",
+    appBundleId: "net.4router.dsh",
     icon: process.platform === "darwin"
-      ? path.join(projectRoot, "build", "laobos-icon.icns")
-      : path.join(projectRoot, "public", "laobos-logo.png"),
+      ? path.join(projectRoot, "build", "4router-icon.icns")
+      : process.platform === "win32"
+        ? path.join(projectRoot, "build", "4router-icon.ico")
+        : path.join(projectRoot, "public", "4router-logo.png"),
     appVersion: packageJson.version,
     electronVersion: packageJson.devDependencies.electron,
     platform: process.platform,

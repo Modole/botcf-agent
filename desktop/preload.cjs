@@ -17,6 +17,34 @@ contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
     browserOps: true,
     ssh: true,
     apps: true,
+    auth: true,
+    newApiConsole: true,
+    routeStatus: true,
+  }),
+  auth: Object.freeze({
+    bootstrap: () => invoke("laobos:auth:bootstrap"),
+    login: (input) => invoke("laobos:auth:login", input),
+    status: () => invoke("laobos:auth:status"),
+    openApp: () => invoke("laobos:auth:open-app"),
+    logout: () => invoke("laobos:auth:logout"),
+  }),
+  newApi: Object.freeze({
+    dashboard: () => invoke("laobos:newapi:dashboard"),
+    sync: () => invoke("laobos:newapi:sync"),
+    setReasoningOverride: (modelId, efforts) =>
+      invoke("laobos:newapi:set-reasoning-override", { modelId, efforts }),
+    resetReasoningOverride: (modelId) =>
+      invoke("laobos:newapi:reset-reasoning-override", { modelId }),
+    selectToken: (id) => invoke("laobos:newapi:select-token", { id }),
+    createToken: (input) => invoke("laobos:newapi:create-token", input),
+    updateToken: (input) => invoke("laobos:newapi:update-token", input),
+    setTokenEnabled: (id, enabled) =>
+      invoke("laobos:newapi:set-token-enabled", { id, enabled }),
+    deleteToken: (id) => invoke("laobos:newapi:delete-token", { id }),
+  }),
+  routeStatus: Object.freeze({
+    dashboard: (forceRefresh = false) =>
+      invoke("laobos:route-status:dashboard", { forceRefresh }),
   }),
   pdf: Object.freeze({
     exportConversation: (input) => invoke("laobos:pdf:export-conversation", input),

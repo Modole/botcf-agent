@@ -1,5 +1,5 @@
 /**
- * 劳博士 DSH 插件市场 — 核心逻辑（零依赖，仅 Node 内置模块）。
+ * 4Router DSH 插件市场 — 核心逻辑（零依赖，仅 Node 内置模块）。
  *
  * 功能：
  *  1. 查询：GitHub `dsh-plugin` topic 搜索 + 正则筛选（name / full_name / description）。

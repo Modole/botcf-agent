@@ -1,6 +1,6 @@
 # 第三方软件声明
 
-劳博士包含或依赖第三方软件。第三方组件不受本项目 PolyForm Noncommercial License 重新许可，而是继续适用各自的许可证。安装依赖或分发桌面包时，应同时保留相应包内的许可证和版权声明。
+4Router包含或依赖第三方软件。第三方组件不受本项目 PolyForm Noncommercial License 重新许可，而是继续适用各自的许可证。安装依赖或分发桌面包时，应同时保留相应包内的许可证和版权声明。
 
 ## DeepSeek Harness
 
@@ -9,7 +9,7 @@
 - License: MIT
 - Copyright: Copyright (c) 2026 DeepSeek
 
-劳博士基于 DeepSeek Harness 构建，但不是 DeepSeek 官方产品，也不代表双方存在认可、合作或隶属关系。
+4Router基于 DeepSeek Harness 构建，但不是 DeepSeek 官方产品，也不代表双方存在认可、合作或隶属关系。
 
 ```text
 MIT License
@@ -35,7 +35,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## 劳博士插件市场
+## 4Router插件市场
 
 - Package: `@laobos/dsh-market` 0.1.0
 - Source snapshot: <https://github.com/Modole/dsh-plugin-market-laoboshi/commit/077e58c6c71224a855ae55a010ddb7bc680862af>

@@ -183,7 +183,7 @@ window.__ModuleLoader__.load({
           h(Button, { type: "submit", disabled: busy, style: { marginTop: 18 } }, busy ? "搜索中…" : "搜索市场"),
           result ? h("span", { className: "lbsm-meta" }, `市场共 ${result.total} 个插件，命中 ${result.matched} 个`) : null),
         error ? h("div", { className: "lbsm-error" }, error) : null,
-        installResult ? h("div", { className: "lbsm-ok" }, installResult.message + (installResult.restartRequired ? "\n⚠️ 重启 dsh web / 劳博士 Studio 后生效。" : "")) : null,
+        installResult ? h("div", { className: "lbsm-ok" }, installResult.message + (installResult.restartRequired ? "\n⚠️ 重启 dsh web / 4Router Studio 后生效。" : "")) : null,
         result && result.items.length === 0 ? h("div", { className: "lbsm-empty" }, "没有匹配的插件，试试放宽关键词或正则。") : null,
         result && result.items.length > 0
           ? h("div", { className: "lbsm-table-wrap" },
@@ -373,7 +373,7 @@ window.__ModuleLoader__.load({
       return h("div", { className: "lbsm-page" },
         h("div", { className: "lbsm-head" },
           h("div", null,
-            h("div", { className: "lbsm-title" }, "劳博士插件市场"),
+            h("div", { className: "lbsm-title" }, "4Router插件市场"),
             h("div", { className: "lbsm-sub" }, "查询（正则筛选）· 下载安装 · 上传发布 —— GitHub dsh-plugin 生态")),
           status ? h("span", { className: "lbsm-brand" }, `gh ${status.ghCli ? "✓" : "✗"} · token ${status.ghTokenConfigured ? "✓" : "✗"} · ${status.profile || "web"} profile`) : null),
         h("div", { className: "lbsm-tabs" }, TABS.map((item) =>

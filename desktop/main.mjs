@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   app,
   BrowserWindow,
@@ -14,8 +15,22 @@ import { startDshRuntime } from "./dsh-runtime.mjs";
 import { bundledPluginMode } from "./local-plugins.mjs";
 import { migratePiOnFirstRun } from "../migrations/auto-pi.mjs";
 import { registerDesktopDomains } from "./register-desktop-domains.mjs";
+import {
+  resolveLaobosDshHome,
+  resolveLaobosSessionDataPath,
+  resolveLaobosUserDataPath,
+} from "./user-data.mjs";
 
-app.setName("劳博士");
+app.setName("4Router");
+
+const isolatedUserData = resolveLaobosUserDataPath(
+  app.getPath("appData"),
+  process.env.LAOBOS_USER_DATA,
+);
+const isolatedSessionData = resolveLaobosSessionDataPath(isolatedUserData);
+mkdirSync(isolatedSessionData, { recursive: true });
+app.setPath("userData", isolatedUserData);
+app.setPath("sessionData", isolatedSessionData);
 
 let mainWindow;
 let runtime;
@@ -24,6 +39,15 @@ let isQuitting = false;
 let disposeDesktopDomains;
 let dshHome;
 let workspace;
+let loginUrl;
+
+function newApiRoutes() {
+  const configured = process.env.LAOBOS_NEWAPI_ROUTES || "";
+  return configured
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
 
 function resolveRuntimeFiles() {
   const appRoot = app.getAppPath();
@@ -38,7 +62,7 @@ function resolveRuntimeFiles() {
   const patchFile = path.join(appRoot, "config", "laobos.cordis.patch.yml");
 
   if (!existsSync(dshBin) || !existsSync(patchFile)) {
-    throw new Error("应用缺少 DSH 运行时或劳博士配置。请重新安装依赖。");
+    throw new Error("应用缺少 DSH 运行时或4Router配置。请重新安装依赖。");
   }
 
   return { dshBin, patchFile };
@@ -52,7 +76,10 @@ function resolveWorkspace() {
 
 async function bootRuntime() {
   const { dshBin, patchFile } = resolveRuntimeFiles();
-  dshHome = path.join(app.getPath("userData"), "dsh");
+  dshHome = resolveLaobosDshHome(
+    app.getPath("userData"),
+    process.env.LAOBOS_DSH_HOME,
+  );
   workspace = resolveWorkspace();
 
   try {
@@ -89,7 +116,7 @@ async function bootRuntime() {
   runtime.child.once("exit", (code, signal) => {
     if (isQuitting) return;
     dialog.showErrorBox(
-      "劳博士运行时已停止",
+      "4Router运行时已停止",
       `DSH 运行时意外退出（code=${String(code)}, signal=${String(signal)}）。`,
     );
     app.quit();
@@ -104,14 +131,17 @@ function installPermissionPolicy() {
 
 function createWindow() {
   const preload = path.join(app.getAppPath(), "desktop", "preload.cjs");
+  loginUrl = pathToFileURL(
+    path.join(app.getAppPath(), "desktop", "login", "index.html"),
+  ).href;
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
     minWidth: 940,
     minHeight: 640,
     show: false,
-    title: "劳博士",
-    icon: path.join(app.getAppPath(), "public", "laobos-logo.png"),
+    title: "4Router",
+    icon: path.join(app.getAppPath(), "public", "4router-logo.png"),
     backgroundColor: "#f5f5f3",
     webPreferences: {
       preload,
@@ -126,18 +156,25 @@ function createWindow() {
   mainWindow.once("ready-to-show", () => mainWindow?.show());
   mainWindow.on("page-title-updated", (event) => {
     event.preventDefault();
-    mainWindow?.setTitle("劳博士");
+    mainWindow?.setTitle("4Router");
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!runtimeUrl || !url.startsWith(`${runtimeUrl}/`)) {
+    const runtimeOrigin = runtimeUrl ? new URL(runtimeUrl).origin : "";
+    let trusted = url === loginUrl;
+    try {
+      trusted ||= Boolean(runtimeOrigin) && new URL(url).origin === runtimeOrigin;
+    } catch {
+      trusted = false;
+    }
+    if (!trusted) {
       event.preventDefault();
     }
   });
-  void mainWindow.loadURL(runtimeUrl);
+  void mainWindow.loadURL(loginUrl);
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
@@ -167,12 +204,20 @@ if (!hasSingleInstanceLock) {
         workspace,
         getMainWindow: () => mainWindow,
         getRuntimeUrl: () => runtimeUrl,
+        getLoginUrl: () => loginUrl,
+        newApiRoutes: newApiRoutes(),
+        openMainApp: () => {
+          if (mainWindow && runtimeUrl) void mainWindow.loadURL(runtimeUrl);
+        },
+        openLogin: () => {
+          if (mainWindow && loginUrl) void mainWindow.loadURL(loginUrl);
+        },
       });
       createWindow();
     } catch (error) {
-      console.error("劳博士启动失败：", error);
+      console.error("4Router启动失败：", error);
       dialog.showErrorBox(
-        "劳博士启动失败",
+        "4Router启动失败",
         error instanceof Error ? error.message : String(error),
       );
       app.quit();

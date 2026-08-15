@@ -373,13 +373,17 @@ test("terminal IPC creates a PTY and streams shell output", async () => {
 
 test("DSH desktop plugins expose every planned capability through a sandboxed preload", async () => {
   const root = new URL("..", import.meta.url);
-  const [main, preload, config, conversation, workspace, systemTools, fileAttachments, fileAttachmentsSource, terminal, browser, ssh, apps, sshSource, appsSource, buildScript, packageJson] = await Promise.all([
+  const [main, preload, config, conversation, workspace, systemTools, newApiConsole, newApiConsoleSource, routeStatus, routeStatusSource, fileAttachments, fileAttachmentsSource, terminal, browser, ssh, apps, sshSource, appsSource, buildScript, packageJson] = await Promise.all([
     readFile(new URL("desktop/main.mjs", root), "utf8"),
     readFile(new URL("desktop/preload.cjs", root), "utf8"),
     readFile(new URL("config/laobos.cordis.patch.yml", root), "utf8"),
     readFile(new URL("packages/laobos-conversation-tools/lib/client.js", root), "utf8"),
     readFile(new URL("packages/laobos-workspace-tools/lib/client.js", root), "utf8"),
     readFile(new URL("packages/laobos-system-tools/lib/client.js", root), "utf8"),
+    readFile(new URL("packages/laobos-newapi-console/lib/client.js", root), "utf8"),
+    readFile(new URL("packages/laobos-newapi-console/src/client.jsx", root), "utf8"),
+    readFile(new URL("packages/laobos-route-status/lib/client.js", root), "utf8"),
+    readFile(new URL("packages/laobos-route-status/src/client.jsx", root), "utf8"),
     readFile(new URL("packages/laobos-file-attachments/lib/client.js", root), "utf8"),
     readFile(new URL("packages/laobos-file-attachments/src/client.jsx", root), "utf8"),
     readFile(new URL("packages/laobos-terminal-ui/lib/client.js", root), "utf8"),
@@ -395,11 +399,21 @@ test("DSH desktop plugins expose every planned capability through a sandboxed pr
   assert.match(main, /sandbox:\s*true/u);
   assert.match(main, /registerDesktopDomains/u);
   assert.doesNotMatch(preload, /exposeInMainWorld\([^,]+,\s*ipcRenderer/u);
-  for (const capability of ["conversationPdf", "sessionTrash", "workspaceFiles", "gitReview", "uploadSettings", "fileAttachments", "terminal", "browserPreview", "browserOps", "ssh", "apps"]) assert.match(preload, new RegExp(`${capability}: true`, "u"));
-  for (const name of ["dsh-conversation-tools", "dsh-file-attachments", "dsh-workspace-tools", "dsh-terminal-ui", "dsh-browserops", "dsh-ssh", "dsh-app-manager"]) assert.match(config, new RegExp(name, "u"));
+  for (const capability of ["conversationPdf", "sessionTrash", "workspaceFiles", "gitReview", "uploadSettings", "fileAttachments", "terminal", "browserPreview", "browserOps", "ssh", "apps", "auth", "newApiConsole", "routeStatus"]) assert.match(preload, new RegExp(`${capability}: true`, "u"));
+  for (const name of ["dsh-conversation-tools", "dsh-newapi-console", "dsh-route-status", "dsh-file-attachments", "dsh-workspace-tools", "dsh-terminal-ui", "dsh-browserops", "dsh-ssh", "dsh-app-manager"]) assert.match(config, new RegExp(name, "u"));
   assert.match(conversation, /editAndResend/u); assert.match(conversation, /sessions\.fork/u); assert.match(conversation, /导出会话为 PDF/u); assert.match(conversation, /contextmenu/u);
   assert.match(workspace, /文件管理器/u); assert.match(workspace, /版本中心/u); assert.doesNotMatch(workspace, /文件上传路径/u); assert.doesNotMatch(workspace, /lbs-desktop-launcher/u);
   assert.match(systemTools, /id: "laobos-upload-cache"/u); assert.match(systemTools, /DSH Home 私有目录/u); assert.match(systemTools, /当前工作区的 update 文件夹/u);
+  assert.match(newApiConsole, /id: "laobos-newapi-console"/u); assert.match(newApiConsole, /4Router 控制台/u); assert.match(newApiConsole, /账户额度已同步/u);
+  assert.match(newApiConsoleSource, /lbs-newapi-ring/u); assert.match(newApiConsoleSource, /lbs-newapi-shimmer/u); assert.match(newApiConsoleSource, /bridge\(\)\.sync/u);
+  assert.match(newApiConsoleSource, /模型思考能力/u); assert.match(newApiConsoleSource, /上游声明/u); assert.match(newApiConsoleSource, /手动覆盖/u);
+  assert.match(newApiConsoleSource, /setReasoningOverride/u); assert.match(newApiConsoleSource, /resetReasoningOverride/u);
+  assert.match(preload, /laobos:newapi:set-reasoning-override/u); assert.match(preload, /laobos:newapi:reset-reasoning-override/u);
+  assert.match(routeStatus, /id: "laobos-route-status"/u); assert.match(routeStatus, /Agent Route Monitor/u); assert.match(routeStatus, /7 天可用率/u);
+  assert.match(routeStatusSource, /shell\.overlay/u); assert.match(routeStatusSource, /laobos:open-desktop-tool/u); assert.match(routeStatusSource, /route-status/u);
+  assert.match(routeStatusSource, /渠道健康/u); assert.match(routeStatusSource, /startsWith\("4Router ·"\)/u); assert.match(routeStatusSource, /data-lbs-model-channel-health/u);
+  assert.match(routeStatusSource, /button\[role="menuitemradio"\]/u); assert.match(routeStatusSource, /channelHealth\(dashboard, models\)/u);
+  assert.match(systemTools, /id: "route-status"/u); assert.match(preload, /laobos:route-status:dashboard/u);
   assert.doesNotMatch(fileAttachments, /slash\/input-insert-reference/u); assert.match(fileAttachments, /<laobos-file>/u); assert.match(fileAttachments, /priority: -10/u);
   assert.match(fileAttachmentsSource, /lbs-file-card/u); assert.match(fileAttachmentsSource, /pickFiles\(sessionId\)/u); assert.match(fileAttachmentsSource, /serializeFileEnvelope/u);
   assert.match(fileAttachmentsSource, /conversation\.input\.dock/u); assert.match(fileAttachmentsSource, /lbs-file-composer-zone/u); assert.match(fileAttachmentsSource, /function FileSvgIcon/u);

@@ -1,7 +1,7 @@
 {
   "name": "laobos-agent-studio",
   "version": "0.2.3",
-  "description": "劳博士：基于 DeepSeek Harness 的本地 Agent 桌面客户端",
+  "description": "4Router：基于 DeepSeek Harness 的本地 Agent 桌面客户端",
   "author": "Modole contributors",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,

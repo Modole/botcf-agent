@@ -1,5 +1,5 @@
-appId: com.laobos.studio
-productName: 劳博士
+appId: net.4router.dsh
+productName: 4Router
 asar: true
 asarUnpack:
   - "packages/**"
@@ -29,7 +29,7 @@ files:
   - "!node_modules/ssh2/lib/protocol/crypto/build{,/**}"
 
 mac:
-  icon: build/laobos-icon.icns
+  icon: build/4router-icon.icns
   category: public.app-category.developer-tools
   identity: null
   hardenedRuntime: false
@@ -37,11 +37,11 @@ mac:
     - target: dmg
       arch:
         - arm64
-  artifactName: "laobos-studio-${version}-macos-${arch}.${ext}"
+  artifactName: "4router-agent-${version}-macos-${arch}.${ext}"
 
 win:
-  icon: public/laobos-logo.png
-  executableName: laobos-studio
+  icon: build/4router-icon.ico
+  executableName: 4router-agent
   files:
     - "**/*"
     - "!out{,/**}"
@@ -72,12 +72,12 @@ win:
     - target: nsis
       arch:
         - x64
-  artifactName: "laobos-studio-${version}-windows-${arch}-setup.${ext}"
+  artifactName: "4router-agent-${version}-windows-${arch}-setup.${ext}"
 
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: 劳博士
-  uninstallDisplayName: 劳博士
+  shortcutName: 4Router
+  uninstallDisplayName: 4Router

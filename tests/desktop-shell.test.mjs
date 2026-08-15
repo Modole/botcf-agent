@@ -38,6 +38,22 @@ test("packaged runtime removes stale generated profile links before healing", as
   await rm(root, { recursive: true, force: true });
 });
 
+test("development runtime removes ASAR client proxies before DSH heals links", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "laobos-proxy-cleanup-"));
+  const fallback = path.join(root, "profiles", "node_modules");
+  const proxy = path.join(fallback, "@deepseek-ai", "dsh-cordis-client-runner");
+  const regularPackage = path.join(fallback, "third-party-package");
+  await mkdir(proxy, { recursive: true });
+  await mkdir(regularPackage, { recursive: true });
+  await writeFile(path.join(proxy, ".laobos-asar-client-proxy"), "@deepseek-ai/dsh-cordis-client-runner\n");
+  await writeFile(path.join(regularPackage, "package.json"), "{}\n");
+
+  cleanGeneratedFallback(fallback);
+  await assert.rejects(readFile(path.join(proxy, ".laobos-asar-client-proxy")), /ENOENT/);
+  assert.equal(await readFile(path.join(regularPackage, "package.json"), "utf8"), "{}\n");
+  await rm(root, { recursive: true, force: true });
+});
+
 test("desktop shell boots DSH directly with a sandboxed renderer", async () => {
   const mainSource = await readFile(
     new URL("../desktop/main.mjs", import.meta.url),
@@ -49,6 +65,8 @@ test("desktop shell boots DSH directly with a sandboxed renderer", async () => {
   assert.match(mainSource, /startDshRuntime/);
   assert.match(mainSource, /migratePiOnFirstRun/);
   assert.match(mainSource, /setPermissionRequestHandler/);
+  assert.match(mainSource, /desktop["',\s]+login["',\s]+index\.html/);
+  assert.match(mainSource, /registerDesktopDomains/);
   assert.doesNotMatch(mainSource, /bridge-process|resolvePiBinary|PI_STUDIO_PI_BIN/);
 
   const runtimeSource = await readFile(
@@ -68,8 +86,8 @@ test("desktop mode does not expose the manual Bridge connection dialog", async (
   );
 
   assert.match(studioSource, /connectOpen && !desktopManaged/);
-  assert.match(studioSource, /内置劳博士服务正在启动/);
-  assert.match(studioSource, /劳博士已就绪/);
+  assert.match(studioSource, /内置4Router服务正在启动/);
+  assert.match(studioSource, /4Router已就绪/);
 });
 
 test("desktop development starts Electron without the legacy Pi renderer bridge", async () => {
@@ -91,9 +109,9 @@ test("desktop release configuration builds native macOS and Windows installers",
 
   assert.match(packageJson, /"desktop:installer": "npm run build:desktop-plugins && electron-builder --publish never"/);
   assert.match(builderConfig, /target: dmg[\s\S]*arch:\n\s+- arm64/);
-  assert.match(builderConfig, /artifactName: "laobos-studio-\$\{version\}-macos-\$\{arch\}\.\$\{ext\}"/);
+  assert.match(builderConfig, /artifactName: "4router-agent-\$\{version\}-macos-\$\{arch\}\.\$\{ext\}"/);
   assert.match(builderConfig, /target: nsis[\s\S]*arch:\n\s+- x64/);
-  assert.match(builderConfig, /artifactName: "laobos-studio-\$\{version\}-windows-\$\{arch\}-setup\.\$\{ext\}"/);
+  assert.match(builderConfig, /artifactName: "4router-agent-\$\{version\}-windows-\$\{arch\}-setup\.\$\{ext\}"/);
   assert.match(builderConfig, /asar: true/);
   assert.match(builderConfig, /asarUnpack:[\s\S]*"packages\/\*\*"/);
   assert.match(builderConfig, /compression: normal/);

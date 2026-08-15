@@ -88,10 +88,10 @@ template.innerHTML = `
       .launcher, .panel { animation: none !important; transition: none !important; }
     }
   </style>
-  <section class="panel" role="dialog" aria-label="劳博士">
-    <iframe title="劳博士" loading="lazy"></iframe>
+  <section class="panel" role="dialog" aria-label="4Router">
+    <iframe title="4Router" loading="lazy"></iframe>
   </section>
-  <button class="launcher" type="button" aria-label="打开劳博士" aria-expanded="false">劳</button>
+  <button class="launcher" type="button" aria-label="打开4Router" aria-expanded="false">劳</button>
 `;
 
 class PiAgentChat extends HTMLElement {
@@ -116,7 +116,7 @@ class PiAgentChat extends HTMLElement {
 
   render() {
     const open = this.hasAttribute("open");
-    const title = this.getAttribute("title") || "劳博士";
+    const title = this.getAttribute("title") || "4Router";
     const launcher = this.shadowRoot.querySelector(".launcher");
     const panel = this.shadowRoot.querySelector(".panel");
     const iframe = this.shadowRoot.querySelector("iframe");

@@ -1,6 +1,6 @@
-# 劳博士插件市场（dsh-plugin-market-laoboshi）
+# 4Router插件市场（dsh-plugin-market-laoboshi）
 
-> 劳博士专属版 DSH 插件市场：在 **DeepSeek Harness (DSH)** 的 Web GUI 与**对话工具**中，一站式完成插件生态的 **查询（正则筛选）· 下载安装 · 上传发布**。
+> 4Router专属版 DSH 插件市场：在 **DeepSeek Harness (DSH)** 的 Web GUI 与**对话工具**中，一站式完成插件生态的 **查询（正则筛选）· 下载安装 · 上传发布**。
 
 市场数据源为 GitHub 的 [`dsh-plugin` topic](https://github.com/topics/dsh-plugin)（2200+ 插件，持续增长）。
 
@@ -39,7 +39,7 @@ git clone --depth 1 https://github.com/Modole/dsh-plugin-market-laoboshi.git \
 
 然后重启 `dsh web`。打开 **设置 → 插件市场** 即可使用。
 
-### 劳博士 Studio（本机部署）
+### 4Router Studio（本机部署）
 
 在 `config/laobos.cordis.patch.yml` 的 insert 列表中注册：
 

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>登录 · 4Router</title>
+    <link rel="stylesheet" href="./login.css" />
+  </head>
+  <body>
+    <main class="login-shell">
+      <section class="story" aria-labelledby="story-title">
+        <div class="brand">
+          <img src="../../public/4router-logo.png" alt="" />
+          <span>4Router</span>
+        </div>
+
+        <div class="story-copy">
+          <p class="eyebrow">本地 Agent · 4Router 模型服务</p>
+          <h1 id="story-title">登录之后，<br />直接开始工作。</h1>
+          <p class="story-description">
+            4Router会自动载入你在 4Router 的可用模型与授权，无需再填写 API Key。
+          </p>
+          <ul aria-label="登录能力">
+            <li><span>01</span>账号授权</li>
+            <li><span>02</span>自动载入模型</li>
+            <li><span>03</span>Key 安全保存在本机</li>
+          </ul>
+        </div>
+
+        <p class="privacy-note">你的密码仅用于登录，自动登录凭据由系统安全存储加密。</p>
+        <div class="ambient" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </div>
+      </section>
+
+      <section class="login-panel" aria-labelledby="login-title">
+        <div class="login-card">
+          <div class="card-brand" aria-hidden="true">
+            <img src="../../public/4router-logo.png" alt="" />
+            <span>4Router</span>
+          </div>
+          <div class="ready-state"><i></i><span id="ready-label">DSH Agent 已就绪</span></div>
+          <h2 id="login-title">欢迎回来</h2>
+          <p class="subtitle">使用你的 4Router 账号登录4Router</p>
+
+          <form id="login-form" novalidate>
+            <label>
+              <span>用户名</span>
+              <div class="field">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"></circle>
+                  <path d="M4.5 20c.8-4.1 3.3-6 7.5-6s6.7 1.9 7.5 6"></path>
+                </svg>
+                <input
+                  id="username"
+                  name="username"
+                  autocomplete="username"
+                  maxlength="160"
+                  placeholder="输入 4Router 用户名"
+                  required
+                />
+              </div>
+            </label>
+
+            <label>
+              <span>密码</span>
+              <div class="field">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="5" y="10" width="14" height="10" rx="2"></rect>
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"></path>
+                </svg>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="输入密码"
+                  required
+                />
+                <button id="password-toggle" class="password-toggle" type="button" aria-label="显示密码">显示</button>
+              </div>
+            </label>
+
+            <label class="remember">
+              <input id="auto-login" name="autoLogin" type="checkbox" />
+              <span>在这台设备上自动登录</span>
+            </label>
+
+            <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+            <button id="submit" class="submit" type="submit">
+              <span class="button-label">登录并进入4Router</span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <div class="service-note">
+            <span>4Router</span>
+            <i></i>
+            <span>主线路与香港线路自动切换</span>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="./login.js"></script>
+  </body>
+</html>
