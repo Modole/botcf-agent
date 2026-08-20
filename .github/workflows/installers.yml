@@ -171,6 +171,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --ignore-scripts --omit=dev
       - uses: actions/download-artifact@v8
         with:
           pattern: botcf-agent-*
