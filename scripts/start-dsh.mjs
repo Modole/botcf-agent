@@ -76,11 +76,14 @@ async function main() {
     dshHome,
     mode: bundledPluginMode(),
   });
+  const isConfigDump = forwarded.includes("--dump-config") ||
+    forwarded.includes("--dump-default-config");
   const dshArguments = [
     "--profile",
     "web",
     "--patch",
     patchFile,
+    ...(isConfigDump ? [] : ["--no-open"]),
     ...(platformPatchFile ? ["--patch", platformPatchFile] : []),
     ...forwarded,
   ];

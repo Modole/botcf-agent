@@ -10,6 +10,7 @@ BOTCF 的源码、安装包与自动更新元数据统一发布在公开仓库 `
 | --- | --- | --- | --- |
 | macOS ARM64 | DMG | ZIP + blockmap | `latest-mac.yml` |
 | Windows x64 | NSIS Setup EXE | EXE + blockmap | `latest.yml` |
+| Linux x64/arm64 | tar.gz + `install.sh` | 重新安装 tar.gz | 无，校验 SHA-256 |
 
 Release 公开前必须保证元数据引用的文件已经完整上传。
 
@@ -24,6 +25,10 @@ npm run desktop:installer:test-update -- --mac dmg zip --arm64
 
 # Windows x64
 npm run desktop:installer -- --win nsis --x64
+
+# Linux，必须分别在目标架构的原生 Linux 环境执行
+npm run desktop:linux:tarball -- --x64
+npm run desktop:linux:tarball -- --arm64
 ```
 
 正式发布优先使用 GitHub Actions 的 `macos-15` 与 `windows-latest` 原生 Runner。跨平台构建只能用于受控测试，而且必须显式准备目标平台的 optional dependencies。
@@ -40,6 +45,9 @@ latest-mac.yml
 botcf-agent-X.Y.Z-windows-x64-setup.exe
 botcf-agent-X.Y.Z-windows-x64-setup.exe.blockmap
 latest.yml
+
+botcf-agent-X.Y.Z-linux-x64.tar.gz
+botcf-agent-X.Y.Z-linux-arm64.tar.gz
 
 SHA256SUMS
 ```
@@ -59,7 +67,7 @@ shasum -a 256 out/installers/*
 
 Windows 专项验证当前检查 10 个 PE x64 文件，覆盖内置 MinGit、Koffi、Sharp/libvips、Next SWC、ripgrep、Node 内建加载器，以及 node-pty 的 ConPTY 模块、进程列表模块和兼容 DLL。只统计 npm 包数量不能证明原生运行时完整。
 
-原生文件“存在”也不等于“可启动”。`verify-packaged-executables.mjs` 使用打包后的 Electron 作为 Node 运行时，从 `app.asar` 加载应用依赖，取得其实际返回的二进制路径并执行 `rg --version`。macOS 与 Windows 的正式工作流都必须运行该校验。
+原生文件“存在”也不等于“可启动”。`verify-packaged-executables.mjs` 使用打包后的 Electron 作为 Node 运行时，从 `app.asar` 加载应用依赖，取得其实际返回的二进制路径并执行 `rg --version`；Linux 还校验 Landlock 启动器的物理路径。macOS、Windows 与 Linux 的正式工作流都必须运行该校验。
 
 ## 4. macOS 更新记录
 

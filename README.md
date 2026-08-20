@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue"></a>
-  <img alt="Platforms: macOS and Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey">
+  <img alt="Platforms: macOS, Windows, and Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey">
   <img alt="Powered by DeepSeek Harness" src="https://img.shields.io/badge/agent-DeepSeek%20Harness-6b5cff">
 </p>
 
@@ -32,7 +32,7 @@ BOTCF的 Agent 主引擎已经替换为 DeepSeek Harness（DSH）。开发服务
 
 ## 第一次使用
 
-1. 从本项目的 Releases 页面下载 macOS Apple 芯片版或 Windows x64 安装包。
+1. 从本项目的 Releases 页面下载 macOS Apple 芯片版、Windows x64 安装包，或与机器架构匹配的 Linux tar.gz。
 2. 启动 BOTCF Agent，并在登录页输入 BOTCF 账号。
 3. 登录成功后，应用会自动补齐专属兜底 Key，并同步当前 Key 的模型与思考能力；默认使用 `🚀codex-pro`，也可以随时切换到其他 Key，前台模型列表会随之替换。
 
@@ -95,7 +95,7 @@ DSH 模型选择器采用三级来源解析思考等级：先读取 New API `/v1
 
 ## 桌面安装包
 
-公开发布提供两个原生安装包：macOS Apple 芯片版（DMG）与 Windows x64 版（NSIS EXE）。两者都由 GitHub Actions 在对应系统的原生 Runner 上构建，避免原生模块交叉编译导致不兼容。应用内更新还会使用 macOS ZIP、blockmap 与 `latest*.yml` 元数据。
+公开发布提供 macOS Apple 芯片版（DMG）、Windows x64 版（NSIS EXE）和 Linux x64/arm64 目录压缩包。Linux 版本由 Linux 原生环境生成 `tar.gz`，解压后使用包内 `install.sh` 安装，不依赖 `deb` 或 AppImage；所有平台都应在目标平台构建，避免原生模块交叉编译导致不兼容。
 
 Windows 的 Sharp、Koffi、SWC、ripgrep、Node 内建加载器和 node-pty 都包含平台原生文件，并随包携带经过 SHA-256 固定校验的官方 MinGit，版本中心不依赖系统 `PATH` 或用户另行安装 Git。发布校验不仅检查 npm 依赖清单和 Windows x64 PE 文件，还会通过打包后的 Electron 实际启动 ripgrep，防止 `app.asar` 虚拟路径被误传给子进程；完整操作和故障案例见[桌面打包与应用内更新手册](docs/desktop-release-playbook.md)。
 
@@ -105,7 +105,25 @@ npm run desktop:installer -- --mac dmg zip --arm64
 
 # Windows x64
 npm run desktop:installer -- --win nsis --x64
+
+# Linux x64（解压后执行 install.sh）
+npm run desktop:linux:tarball -- --x64
+
+# Linux arm64
+npm run desktop:linux:tarball -- --arm64
 ```
+
+Linux 压缩包默认支持用户级安装：
+
+```bash
+tar -xzf out/installers/botcf-agent-X.Y.Z-linux-x64.tar.gz
+cd botcf-agent-X.Y.Z-linux-x64
+./install.sh
+```
+
+需要安装到 `/opt` 并创建系统级桌面入口时使用 `sudo ./install.sh --system`。Linux 版本仍需要兼容的 glibc、Electron 图形库、Bash 和 Git；应用会在启动前动态选择可用的 Secret Service 或 KWallet 后端。相关服务都不可用时，自动登录和 SSH 凭据只能保持在当前进程中。Linux 当前不启用应用内更新，升级时重新下载并执行安装脚本即可。
+
+卸载用户级安装运行 `./uninstall.sh`；卸载系统级安装运行 `sudo ./uninstall.sh --system`。卸载默认保留登录凭据、用户配置和 DSH 数据。
 
 发布流水线优先使用 Apple Developer ID、公证凭据和 Windows Authenticode 证书；仓库未配置商业证书时，macOS 改用固定 requirement 的 ad-hoc 测试签名，Windows 生成未签名测试安装包，并在发布说明中明确风险。发布页同时提供 SHA-256 校验值用于核对文件完整性。签名证书和密码只允许通过 CI Secret 注入，禁止提交到仓库。
 
@@ -185,7 +203,7 @@ npm run lint
 - 服务容灾：按配置的 BOTCF 地址依次尝试，网络故障时自动切换备用地址，凭据错误不会盲目重试。
 - 请求优化：只读取当前选中 Token 的密钥；响应设有超时和体积限制，避免无关请求、慢请求或异常大响应占用进程。
 - 并发登录：登录请求按顺序执行并带版本标识，新请求不会复用旧请求的结果。
-- 自动登录：优先用 Electron `safeStorage` 加密密码；系统安全存储不可用时仅在当前进程内保留，不向磁盘写入明文。
+- 自动登录：优先用 Electron `safeStorage` 加密密码；Linux 启动时按桌面环境和 D-Bus 服务动态选择 `gnome-libsecret` 或 `kwallet5/6`，系统安全存储不可用时仅在当前进程内保留，不向磁盘写入明文。
 - 会话校验：登录后定期检查账号状态；短时网络波动保留当前会话，连续失败达到阈值后才清理模型路由并返回登录页。
 - Token 管理：内置控制台支持创建、编辑、启停、删除和切换当前 Token；前台只展示当前 Token 可用的模型。
 - 模型能力：优先使用远端元数据，结合兼容规则和用户手动覆盖生成推理等级；上下文窗口切换后会重新同步现有 BOTCF 路由。
