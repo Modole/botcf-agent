@@ -15,6 +15,7 @@ import {
 } from "electron";
 import { startDshRuntime } from "./dsh-runtime.mjs";
 import { DEFAULT_NEWAPI_ROUTES } from "./domains/auth.mjs";
+import { detectLinuxPasswordStore } from "./linux-password-store.mjs";
 import { bundledPluginMode } from "./local-plugins.mjs";
 import {
   clearPendingPlugin,
@@ -34,6 +35,13 @@ import {
 } from "./user-data.mjs";
 
 const productName = app.isPackaged ? "BOTCF" : "BOTCF（开发版）";
+
+if (process.platform === "linux") {
+  const passwordStore = detectLinuxPasswordStore();
+  if (passwordStore) {
+    app.commandLine.appendSwitch("password-store", passwordStore);
+  }
+}
 
 app.setName(productName);
 const isolatedUserData = resolveLaobosUserDataPath(

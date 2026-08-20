@@ -60,6 +60,7 @@ export function startDshRuntime({
     "127.0.0.1",
     "--port",
     "0",
+    "--no-open",
   ];
   const child = spawn(nodeExecutable, arguments_, {
     cwd: workspace,

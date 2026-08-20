@@ -33,7 +33,11 @@ for (const name of ["latest.yml", "latest-mac.yml"]) {
 const prefix = expectedVersion ? `botcf-agent-${expectedVersion}-` : "botcf-agent-";
 const hasMacInstaller = names.has(`${prefix}macos-arm64.dmg`);
 const hasWindowsInstaller = names.has(`${prefix}windows-x64-setup.exe`);
+const hasLinuxX64Tarball = names.has(`${prefix}linux-x64.tar.gz`);
+const hasLinuxArm64Tarball = names.has(`${prefix}linux-arm64.tar.gz`);
 if (!hasMacInstaller) throw new Error("缺少 macOS ARM64 DMG。");
 if (!hasWindowsInstaller) throw new Error("缺少 Windows x64 安装器。");
+if (!hasLinuxX64Tarball) throw new Error("缺少 Linux x64 tar.gz。");
+if (!hasLinuxArm64Tarball) throw new Error("缺少 Linux arm64 tar.gz。");
 
 console.log(`更新 Release 校验通过：${names.size} 个文件。`);

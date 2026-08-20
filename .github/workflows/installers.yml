@@ -165,8 +165,37 @@ jobs:
           compression-level: 0
           retention-days: 3
 
+  linux-tarballs:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build and verify Linux tar.gz
+        run: npm run desktop:linux:tarball -- --${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: botcf-agent-linux-${{ matrix.arch }}
+          path: out/installers/botcf-agent-*-linux-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
   publish:
-    needs: [verify, macos-arm64, windows-x64]
+    needs: [verify, macos-arm64, windows-x64, linux-tarballs]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

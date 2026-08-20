@@ -9,6 +9,7 @@ import {
   fileImportSpecifier,
   summarizeDshFailureOutput,
 } from "../desktop/dsh-runtime.mjs";
+import { detectLinuxPasswordStore } from "../desktop/linux-password-store.mjs";
 import { verifyPackagedRuntime } from "../scripts/verify-packaged-runtime.mjs";
 import { verifyDesktopResources } from "../scripts/verify-desktop-resources.mjs";
 import { verifyWindowsPackagedRuntime } from "../scripts/verify-windows-packaged-runtime.mjs";
@@ -81,6 +82,8 @@ test("desktop shell boots DSH directly with a sandboxed renderer", async () => {
   assert.match(permissionSource, /clipboard-sanitized-write/);
   assert.match(mainSource, /resolveLaobosUserDataPath/);
   assert.match(mainSource, /const productName = app\.isPackaged \? "BOTCF" : "BOTCF（开发版）"/);
+  assert.match(mainSource, /detectLinuxPasswordStore/);
+  assert.match(mainSource, /appendSwitch\("password-store", passwordStore\)/);
   assert.match(mainSource, /before-quit-for-update/);
   assert.match(mainSource, /event\.preventDefault\(\)[\s\S]*prepareToQuit\(\)[\s\S]*app\.quit\(\)/);
   assert.doesNotMatch(mainSource, /bridge-process|resolvePiBinary|PI_STUDIO_PI_BIN/);
@@ -93,6 +96,40 @@ test("desktop shell boots DSH directly with a sandboxed renderer", async () => {
   assert.match(runtimeSource, /"--import"/);
   assert.match(runtimeSource, /fileImportSpecifier\(asarBootstrap\)/);
   assert.match(runtimeSource, /laobos\.windows\.cordis\.patch\.yml/);
+  assert.match(runtimeSource, /"--no-open"/);
+});
+
+test("Linux password-store detection follows the available desktop service", () => {
+  const services = new Set();
+  const probeService = (service) => services.has(service);
+
+  services.add("org.kde.kwalletd6");
+  assert.equal(
+    detectLinuxPasswordStore({
+      env: { XDG_CURRENT_DESKTOP: "KDE", KDE_SESSION_VERSION: "6" },
+      probeService,
+    }),
+    "kwallet6",
+  );
+
+  services.clear();
+  services.add("org.freedesktop.secrets");
+  assert.equal(
+    detectLinuxPasswordStore({
+      env: { XDG_CURRENT_DESKTOP: "niri" },
+      probeService,
+    }),
+    "gnome-libsecret",
+  );
+
+  services.clear();
+  assert.equal(
+    detectLinuxPasswordStore({
+      env: { XDG_CURRENT_DESKTOP: "niri" },
+      probeService,
+    }),
+    "",
+  );
 });
 
 test("desktop mode does not expose the manual Bridge connection dialog", async () => {
@@ -127,18 +164,24 @@ test("desktop development starts Electron without the legacy Pi renderer bridge"
   assert.match(packageJson, /"dev": "npm run build:desktop-plugins && node scripts\/start-dsh\.mjs"/);
   assert.match(startDshSource, /dsh-asar-bootstrap\.mjs/);
   assert.match(startDshSource, /"--import", asarBootstrapUrl/);
+  assert.match(startDshSource, /"--no-open"/);
 });
 
-test("desktop release configuration builds native macOS and Windows installers", async () => {
-  const [packageJson, builderConfig, testUpdateConfig, workflow] = await Promise.all([
+test("desktop release configuration builds native macOS, Windows, and Linux packages", async () => {
+  const [packageJson, builderConfig, testUpdateConfig, workflow, linuxPackager, linuxInstaller, linuxUninstaller, systemToolsClient] = await Promise.all([
     readFile(new URL("../package.json", import.meta.url), "utf8"),
     readFile(new URL("../electron-builder.yml", import.meta.url), "utf8"),
     readFile(new URL("../electron-builder.test-update.yml", import.meta.url), "utf8"),
     readFile(new URL("../.github/workflows/installers.yml", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/package-linux-tarball.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/install-linux-tarball.sh", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/uninstall-linux-tarball.sh", import.meta.url), "utf8"),
+    readFile(new URL("../packages/laobos-system-tools/lib/client.js", import.meta.url), "utf8"),
   ]);
 
   assert.match(packageJson, /"desktop:installer": "npm run build:desktop-plugins && electron-builder --publish never"/);
   assert.match(packageJson, /"desktop:installer:test-update"/);
+  assert.match(packageJson, /"desktop:linux:tarball"/);
   assert.match(testUpdateConfig, /identity: "-"/);
   assert.match(testUpdateConfig, /hardenedRuntime: false/);
   assert.match(testUpdateConfig, /afterSign: \.\/scripts\/sign-test-update\.mjs/);
@@ -146,6 +189,7 @@ test("desktop release configuration builds native macOS and Windows installers",
   assert.match(builderConfig, /artifactName: "botcf-agent-\$\{version\}-macos-\$\{arch\}\.\$\{ext\}"/);
   assert.match(builderConfig, /target: nsis[\s\S]*arch:\n\s+- x64/);
   assert.match(builderConfig, /artifactName: "botcf-agent-\$\{version\}-windows-\$\{arch\}-setup\.\$\{ext\}"/);
+  assert.match(builderConfig, /linux:[\s\S]*target: dir[\s\S]*- x64[\s\S]*- arm64/);
   assert.match(builderConfig, /asar: true/);
   assert.match(builderConfig, /asarUnpack:[\s\S]*"packages\/\*\*"/);
   assert.match(builderConfig, /compression: normal/);
@@ -159,13 +203,25 @@ test("desktop release configuration builds native macOS and Windows installers",
   assert.equal(builderConfig.match(/!\.cache/g)?.length, 2);
   assert.match(workflow, /runs-on: macos-15/);
   assert.match(workflow, /runs-on: windows-latest/);
+  assert.match(workflow, /ubuntu-24\.04-arm/);
+  assert.match(workflow, /desktop:linux:tarball/);
+  assert.match(linuxPackager, /verify-packaged-executables\.mjs/);
+  assert.match(linuxPackager, /"-czf"/);
+  assert.match(linuxInstaller, /MODE=user/);
+  assert.match(linuxInstaller, /--system/);
+  assert.match(linuxInstaller, /chrome-sandbox/);
+  assert.match(linuxPackager, /uninstall-linux-tarball\.sh/);
+  assert.match(linuxUninstaller, /保留用户配置、登录凭据和 DSH 数据/);
+  assert.match(linuxUninstaller, /--force/);
+  assert.match(linuxUninstaller, /Exec=\$PREFIX\/botcf-agent/);
+  assert.match(systemToolsClient, /body > \[role="menu"\]\{z-index:2147483600!important\}/);
   assert.equal(workflow.match(/npm run audit:public/g)?.length, 1);
   assert.equal(workflow.match(/verify-packaged-runtime\.mjs/g)?.length, 2);
   assert.equal(workflow.match(/verify-desktop-resources\.mjs/g)?.length, 2);
   assert.equal(workflow.match(/verify-windows-packaged-runtime\.mjs/g)?.length, 1);
   assert.equal(workflow.match(/verify-packaged-executables\.mjs/g)?.length, 2);
   assert.equal(workflow.match(/app\.asar/g)?.length, 4);
-  assert.equal(workflow.match(/actions\/upload-artifact@v7/g)?.length, 2);
+  assert.equal(workflow.match(/actions\/upload-artifact@v7/g)?.length, 3);
   assert.match(builderConfig, /target: zip[\s\S]*arch:\n\s+- arm64/);
   assert.match(builderConfig, /repo: botcf-agent/);
   assert.match(workflow, /latest-mac\.yml/);

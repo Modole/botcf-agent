@@ -221,6 +221,8 @@ test("release validator rejects missing files and accepts complete update metada
       "botcf-agent-0.3.0-macos-arm64.dmg",
       "botcf-agent-0.3.0-macos-arm64.zip",
       "botcf-agent-0.3.0-windows-x64-setup.exe",
+      "botcf-agent-0.3.0-linux-x64.tar.gz",
+      "botcf-agent-0.3.0-linux-arm64.tar.gz",
     ];
     for (const artifact of artifacts) {
       await writeFile(path.join(temporary, artifact), "fixture");

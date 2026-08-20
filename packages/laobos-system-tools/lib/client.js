@@ -133,6 +133,8 @@ window.__ModuleLoader__.load({
       @media(max-width:720px){.lbs-grid,.lbs-split{grid-template-columns:1fr}.lbs-panel{min-height:auto}}
       /* ── 设置面板平坦化：去遮罩、去圆角，平坦覆盖中央设置区（左右止于项目栏） ── */
       .VOzbGW_overlay{z-index:2147483000;justify-content:flex-start;align-items:stretch;left:var(--lbs-left-column,0px);right:var(--lbs-right-column,0px)}
+      /* Portalled settings menus live under body, so keep them above the flattened panel. */
+      body > [role="menu"]{z-index:2147483600!important}
       .VOzbGW_mask{display:none!important}
       .VOzbGW_panel{flex:1;width:auto;height:100vh;max-width:none;max-height:none;border-radius:0;box-shadow:none;background:var(--dsw-alias-bg-base)}
       .VOzbGW_nav{border-right:1px solid var(--dsw-alias-border-l1);box-sizing:border-box;width:218px;padding:26px 14px 0;gap:22px}

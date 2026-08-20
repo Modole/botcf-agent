@@ -70,6 +70,12 @@ Windows 生产数据默认位于：
 %APPDATA%\BOTCF
 ```
 
+Linux 生产数据默认位于：
+
+```text
+~/.config/botcf-dsh-agent
+```
+
 DSH Home 位于应用数据目录下的 `dsh`。软件更新缓存由 electron-updater 管理：
 
 ```text
@@ -84,9 +90,9 @@ Windows: %LOCALAPPDATA%\laobos-agent-studio-updater\pending
 - DSH 只监听本机回环地址和随机端口。
 - Electron 默认拒绝网页权限请求。
 - 文件接口执行工作区边界、真实路径、符号链接和敏感文件检查。
-- 密码、SSH 私钥和自动登录凭据优先由 `safeStorage` 加密；当系统安全存储暂不可用时，自动登录凭据只保留在当前进程内存中，退出应用即清除，不写入磁盘。
+- 密码、SSH 私钥和自动登录凭据优先由 `safeStorage` 加密；Linux 启动时按桌面环境和 D-Bus 服务动态选择 Secret Service 或 KWallet，系统安全存储暂不可用时，自动登录凭据只保留在当前进程内存中，退出应用即清除，不写入磁盘。
 - 更新器使用固定 GitHub Release 仓库，渲染器不能传入任意 URL 或安装路径。
-- 正式 macOS 包需要 Developer ID 与公证；正式 Windows 包需要 Authenticode。
+- 正式 macOS 包需要 Developer ID 与公证；正式 Windows 包需要 Authenticode；Linux tar.gz 通过 SHA-256 校验清单验证完整性。
 - ad-hoc/未签名构建只用于受控测试，不代表发布者身份。
 
 ## 开发与验证

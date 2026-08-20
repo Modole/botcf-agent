@@ -3,6 +3,11 @@ productName: BOTCF
 asar: true
 asarUnpack:
   - "packages/**"
+  - "node_modules/@deepseek-ai/node-addon-landlock-run/**"
+  - "node_modules/@img/sharp-linux-*/**"
+  - "node_modules/@img/sharp-libvips-linux-*/**"
+  - "node_modules/@vscode/ripgrep/**"
+  - "node_modules/node-pty/**"
 compression: normal
 npmRebuild: false
 electronUpdaterCompatibility: ">=2.16"
@@ -50,6 +55,17 @@ mac:
       arch:
         - arm64
   artifactName: "botcf-agent-${version}-macos-${arch}.${ext}"
+
+linux:
+  icon: public/botcf-logo.png
+  category: Development
+  executableName: botcf-agent
+  target:
+    - target: dir
+      arch:
+        - x64
+        - arm64
+  artifactName: "botcf-agent-${version}-linux-${arch}.${ext}"
 
 win:
   icon: build/botcf-icon.ico

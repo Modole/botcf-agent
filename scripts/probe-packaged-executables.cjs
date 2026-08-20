@@ -11,6 +11,7 @@ assert.equal(path.basename(appAsar), "app.asar", "需要传入打包后的 resou
 
 const requireFromApp = createRequire(path.join(appAsar, "package.json"));
 const { rgPath } = requireFromApp("@vscode/ripgrep");
+const sharp = requireFromApp("sharp");
 const unpackedBoundary = `.asar.unpacked${path.sep}`;
 
 assert.ok(
@@ -30,6 +31,7 @@ assert.equal(
   `ripgrep 启动失败（status=${String(ripgrep.status)}）：${ripgrep.stderr}`,
 );
 assert.match(ripgrep.stdout, /^ripgrep\s/u);
+assert.ok(sharp?.versions?.vips, "Sharp libvips 运行库未能从打包应用加载");
 
 if (process.platform === "win32") {
   const ssh2Entry = requireFromApp.resolve("ssh2");
@@ -55,4 +57,6 @@ if (process.platform === "linux") {
   assert.ok(fs.existsSync(landlockPath), `Landlock 启动器不存在：${landlockPath}`);
 }
 
-console.log(`打包可执行组件启动校验通过：${ripgrep.stdout.trim().split("\n")[0]}`);
+console.log(
+  `打包可执行组件启动校验通过：${ripgrep.stdout.trim().split("\n")[0]}，libvips ${sharp.versions.vips}`,
+);
