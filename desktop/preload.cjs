@@ -6,7 +6,7 @@ const invoke = (channel, input) => ipcRenderer.invoke(channel, input);
 contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
   version: 1,
   capabilities: Object.freeze({
-    conversationPdf: true,
+    conversationHtml: true,
     sessionTrash: true,
     workspaceFiles: true,
     gitReview: true,
@@ -20,11 +20,18 @@ contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
     auth: true,
     newApiConsole: true,
     routeStatus: true,
+    clipboard: true,
+    shellManager: true,
+    softwareUpdate: true,
+  }),
+  clipboard: Object.freeze({
+    writeText: (text) => invoke("laobos:clipboard:write-text", { text }),
   }),
   auth: Object.freeze({
     bootstrap: () => invoke("laobos:auth:bootstrap"),
     login: (input) => invoke("laobos:auth:login", input),
     status: () => invoke("laobos:auth:status"),
+    account: () => invoke("laobos:auth:account"),
     openApp: () => invoke("laobos:auth:open-app"),
     logout: () => invoke("laobos:auth:logout"),
   }),
@@ -46,8 +53,21 @@ contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
     dashboard: (forceRefresh = false) =>
       invoke("laobos:route-status:dashboard", { forceRefresh }),
   }),
-  pdf: Object.freeze({
-    exportConversation: (input) => invoke("laobos:pdf:export-conversation", input),
+  updates: Object.freeze({
+    status: () => invoke("laobos:updates:status"),
+    preferences: () => invoke("laobos:updates:preferences"),
+    setPreferences: (input) => invoke("laobos:updates:set-preferences", input),
+    check: () => invoke("laobos:updates:check"),
+    download: () => invoke("laobos:updates:download"),
+    install: () => invoke("laobos:updates:install"),
+    onState: (listener) => {
+      const wrapped = (_event, payload) => listener(payload);
+      ipcRenderer.on("laobos:updates:state", wrapped);
+      return () => ipcRenderer.removeListener("laobos:updates:state", wrapped);
+    },
+  }),
+  html: Object.freeze({
+    exportConversation: (input) => invoke("laobos:html:export-conversation", input),
   }),
   sessions: Object.freeze({
     trash: (input) => invoke("laobos:sessions:trash", input),
@@ -56,6 +76,9 @@ contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
     context: () => invoke("laobos:workspace:context"),
     list: (input) => invoke("laobos:workspace:list", input),
     read: (input) => invoke("laobos:workspace:read", input),
+    write: (input) => invoke("laobos:workspace:write", input),
+    rename: (input) => invoke("laobos:workspace:rename", input),
+    remove: (input) => invoke("laobos:workspace:remove", input),
     reveal: (input) => invoke("laobos:workspace:reveal", input),
   }),
   git: Object.freeze({
@@ -96,6 +119,7 @@ contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
   browser: Object.freeze({
     show: (visible) => invoke("laobos:browser:show", { visible }),
     setBounds: (bounds) => invoke("laobos:browser:set-bounds", bounds),
+    setTheme: (dark) => invoke("laobos:browser:set-theme", { dark: dark === true }),
     navigate: (url) => invoke("laobos:browser:navigate", { url }),
     action: (action) => invoke("laobos:browser:action", { action }),
     onState: (listener) => {
@@ -114,6 +138,18 @@ contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
       return () => ipcRenderer.removeListener("laobos:browserops:state", wrapped);
     },
   }),
+  shell: Object.freeze({
+    status: () => invoke("laobos:shell:status"),
+    refresh: () => invoke("laobos:shell:refresh"),
+    installWsl: (distribution) => invoke("laobos:shell:install-wsl", { distribution }),
+    initializeWsl: () => invoke("laobos:shell:initialize-wsl"),
+    repairPrompt: () => invoke("laobos:shell:repair-prompt"),
+    onState: (listener) => {
+      const wrapped = (_event, payload) => listener(payload);
+      ipcRenderer.on("laobos:shell:state", wrapped);
+      return () => ipcRenderer.removeListener("laobos:shell:state", wrapped);
+    },
+  }),
   ssh: Object.freeze({
     list: () => invoke("laobos:ssh:list"),
     saveCredential: (input) => invoke("laobos:ssh:save-credential", input),
@@ -121,10 +157,14 @@ contextBridge.exposeInMainWorld("laobosDesktop", Object.freeze({
     deleteProfile: (id) => invoke("laobos:ssh:delete-profile", { id }),
     deleteCredential: (id) => invoke("laobos:ssh:delete-credential", { id }),
     forgetHostKey: (id) => invoke("laobos:ssh:forget-host-key", { id }),
+    importConfig: () => invoke("laobos:ssh:import-config"),
     connect: (input) => invoke("laobos:ssh:connect", input),
     write: (input) => invoke("laobos:ssh:write", input),
     resize: (input) => invoke("laobos:ssh:resize", input),
     disconnect: (id) => invoke("laobos:ssh:disconnect", { id }),
+    sftp: (input) => invoke("laobos:ssh:sftp", input),
+    upload: (input) => invoke("laobos:ssh:upload", input),
+    download: (input) => invoke("laobos:ssh:download", input),
     onData: (listener) => {
       const wrapped = (_event, payload) => listener(payload);
       ipcRenderer.on("laobos:ssh:data", wrapped);

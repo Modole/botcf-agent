@@ -3,8 +3,10 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   app,
+  autoUpdater as nativeAutoUpdater,
   BrowserWindow,
   WebContentsView,
+  clipboard,
   dialog,
   ipcMain,
   safeStorage,
@@ -13,18 +15,27 @@ import {
 } from "electron";
 import { startDshRuntime } from "./dsh-runtime.mjs";
 import { DEFAULT_NEWAPI_ROUTES } from "./domains/auth.mjs";
-import { startNewApiOpenAiProxy } from "./domains/newapi-openai-proxy.mjs";
 import { bundledPluginMode } from "./local-plugins.mjs";
+import {
+  clearPendingPlugin,
+  quarantineUserPlugins,
+  readPendingPlugin,
+  restoreLastPluginRecovery,
+} from "./plugin-recovery.mjs";
 import { migratePiOnFirstRun } from "../migrations/auto-pi.mjs";
 import { registerDesktopDomains } from "./register-desktop-domains.mjs";
+import { installPermissionPolicy } from "./permissions.mjs";
+import { startSshAgentBridge } from "./ssh-agent-bridge.mjs";
+import { SshService } from "./ssh-service.mjs";
 import {
   resolveLaobosDshHome,
   resolveLaobosSessionDataPath,
   resolveLaobosUserDataPath,
 } from "./user-data.mjs";
 
-app.setName("BOTCF");
+const productName = app.isPackaged ? "BOTCF" : "BOTCF（开发版）";
 
+app.setName(productName);
 const isolatedUserData = resolveLaobosUserDataPath(
   app.getPath("appData"),
   process.env.BOTCF_USER_DATA || process.env.LAOBOS_USER_DATA,
@@ -37,12 +48,20 @@ app.setPath("sessionData", isolatedSessionData);
 let mainWindow;
 let runtime;
 let runtimeUrl;
-let newApiOpenAiProxy;
+let sshService;
+let sshAgentBridge;
 let isQuitting = false;
 let disposeDesktopDomains;
 let dshHome;
 let workspace;
 let loginUrl;
+let shutdownPromise;
+let quitReady = false;
+let runtimeRestarting = false;
+let rendererRecoveryAttempted = false;
+
+const RENDERER_BOOT_TIMEOUT_MS = 20_000;
+const RENDERER_BOOT_POLL_MS = 250;
 
 function newApiRoutes() {
   const configured =
@@ -52,6 +71,28 @@ function newApiRoutes() {
     .map((value) => value.trim())
     .filter(Boolean);
   return routes.length ? routes : [...DEFAULT_NEWAPI_ROUTES];
+}
+
+const configuredNewApiRoutes = newApiRoutes();
+
+function prepareToQuit() {
+  isQuitting = true;
+  if (!shutdownPromise) {
+    shutdownPromise = (async () => {
+      const dispose = disposeDesktopDomains;
+      disposeDesktopDomains = undefined;
+      dispose?.();
+      const activeRuntime = runtime;
+      runtime = undefined;
+      await activeRuntime?.close();
+      const activeSshAgentBridge = sshAgentBridge;
+      sshAgentBridge = undefined;
+      await activeSshAgentBridge?.close();
+      sshService?.dispose();
+      sshService = undefined;
+    })();
+  }
+  return shutdownPromise;
 }
 
 function resolveRuntimeFiles() {
@@ -67,25 +108,28 @@ function resolveRuntimeFiles() {
   const patchFile = path.join(appRoot, "config", "laobos.cordis.patch.yml");
 
   if (!existsSync(dshBin) || !existsSync(patchFile)) {
-    throw new Error("应用缺少 DSH 运行时或BOTCF配置。请重新安装依赖。");
+    throw new Error("应用缺少 DSH 运行时或 BOTCF 配置。请重新安装依赖。");
   }
 
   return { dshBin, patchFile };
 }
 
 function resolveWorkspace() {
-  const requested = process.env.BOTCF_WORKSPACE || process.env.LAOBOS_WORKSPACE;
+  const requested = process.env.LAOBOS_WORKSPACE;
   if (requested && existsSync(requested)) return path.resolve(requested);
   return app.getPath("documents");
 }
 
-async function bootRuntime(routes) {
+async function bootRuntime() {
   const { dshBin, patchFile } = resolveRuntimeFiles();
   dshHome = resolveLaobosDshHome(
     app.getPath("userData"),
     process.env.BOTCF_DSH_HOME || process.env.LAOBOS_DSH_HOME,
   );
   workspace = resolveWorkspace();
+
+  if (!sshService) sshService = new SshService({ app, safeStorage });
+  if (!sshAgentBridge) sshAgentBridge = await startSshAgentBridge({ service: sshService });
 
   try {
     await migratePiOnFirstRun({
@@ -111,16 +155,19 @@ async function bootRuntime(routes) {
     dshHome,
     electronRunAsNode: true,
     pluginMode: bundledPluginMode({ packaged: app.isPackaged }),
+    runtimeEnv: {
+      LAOBOS_SSH_BRIDGE_URL: sshAgentBridge.url,
+      LAOBOS_SSH_BRIDGE_TOKEN: sshAgentBridge.token,
+    },
   });
   runtimeUrl = await runtime.ready;
-  newApiOpenAiProxy = await startNewApiOpenAiProxy({ targets: routes });
 
   if (runtime.child.exitCode !== null || runtime.child.signalCode !== null) {
     throw new Error("DSH 本地运行时在桌面窗口创建前退出。");
   }
 
   runtime.child.once("exit", (code, signal) => {
-    if (isQuitting) return;
+    if (isQuitting || runtimeRestarting) return;
     dialog.showErrorBox(
       "BOTCF运行时已停止",
       `DSH 运行时意外退出（code=${String(code)}, signal=${String(signal)}）。`,
@@ -129,10 +176,97 @@ async function bootRuntime(routes) {
   });
 }
 
-function installPermissionPolicy() {
-  session.defaultSession.setPermissionRequestHandler(
-    (_webContents, _permission, callback) => callback(false),
-  );
+function reasonMessage(reason) {
+  return reason instanceof Error ? reason.message : String(reason);
+}
+
+async function restartRuntimeAfterPluginFailure(reason) {
+  if (runtimeRestarting) return { changed: false, entryIds: [] };
+  runtimeRestarting = true;
+  try {
+    const recovery = await quarantineUserPlugins(dshHome, reasonMessage(reason));
+    if (!recovery.changed) return recovery;
+    const previousRuntime = runtime;
+    runtime = undefined;
+    runtimeUrl = undefined;
+    await previousRuntime?.close();
+    console.warn(
+      `[plugins] 已进入安全模式并停用：${recovery.entryIds.join(", ")}`,
+    );
+    try {
+      await bootRuntime();
+      return recovery;
+    } catch (retryError) {
+      await restoreLastPluginRecovery(dshHome).catch(() => false);
+      throw new AggregateError(
+        [reason, retryError],
+        `插件安全模式启动仍然失败：${reasonMessage(retryError)}`,
+      );
+    }
+  } finally {
+    runtimeRestarting = false;
+  }
+}
+
+async function bootRuntimeWithPluginRecovery() {
+  try {
+    await bootRuntime();
+  } catch (error) {
+    const recovery = await restartRuntimeAfterPluginFailure(error);
+    if (!recovery.changed) throw error;
+  }
+}
+
+async function inspectRendererBoot(window) {
+  const deadline = Date.now() + RENDERER_BOOT_TIMEOUT_MS;
+  while (!window.isDestroyed() && Date.now() < deadline) {
+    const state = await window.webContents.executeJavaScript(`(() => {
+      const root = document.getElementById("root");
+      const text = root?.innerText || "";
+      if (text.includes("Failed to load plugins")) {
+        return { state: "failed", detail: text.slice(0, 4000) };
+      }
+      if (globalThis.__DSH_MODULES__ && root?.childElementCount > 0 && !text.includes("Loading plugins")) {
+        return { state: "ready" };
+      }
+      return { state: "loading" };
+    })()`, true).catch((error) => ({ state: "failed", detail: reasonMessage(error) }));
+    if (state.state !== "loading") return state;
+    await new Promise((resolve) => setTimeout(resolve, RENDERER_BOOT_POLL_MS));
+  }
+  return { state: "timeout", detail: "DSH 前端插件启动超时。" };
+}
+
+async function loadRuntimePage(window) {
+  await window.loadURL(runtimeUrl);
+  const state = await inspectRendererBoot(window);
+  if (state.state === "ready") {
+    await clearPendingPlugin(dshHome);
+    return;
+  }
+
+  const pending = await readPendingPlugin(dshHome);
+  const shouldRecover = state.state === "failed" || pending !== undefined;
+  if (!shouldRecover || rendererRecoveryAttempted) {
+    if (state.state !== "timeout") {
+      dialog.showErrorBox("插件启动失败", state.detail || "DSH 前端插件无法启动。");
+    }
+    return;
+  }
+
+  rendererRecoveryAttempted = true;
+  const recovery = await restartRuntimeAfterPluginFailure(state.detail || state.state);
+  if (!recovery.changed || !runtimeUrl || window.isDestroyed()) {
+    dialog.showErrorBox("插件启动失败", state.detail || "没有可自动隔离的用户插件。");
+    return;
+  }
+  await dialog.showMessageBox(window, {
+    type: "warning",
+    title: "已隔离故障插件",
+    message: "检测到用户插件阻止应用启动，已自动进入安全模式。",
+    detail: `已停用：${recovery.entryIds.join(", ")}\n恢复记录：${recovery.recoveryPath}`,
+  });
+  await loadRuntimePage(window);
 }
 
 function createWindow() {
@@ -146,7 +280,7 @@ function createWindow() {
     minWidth: 940,
     minHeight: 640,
     show: false,
-    title: "BOTCF",
+    title: productName,
     icon: path.join(app.getAppPath(), "public", "botcf-logo.png"),
     backgroundColor: "#f5f5f3",
     webPreferences: {
@@ -162,7 +296,7 @@ function createWindow() {
   mainWindow.once("ready-to-show", () => mainWindow?.show());
   mainWindow.on("page-title-updated", (event) => {
     event.preventDefault();
-    mainWindow?.setTitle("BOTCF");
+    mainWindow?.setTitle(productName);
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
@@ -196,27 +330,33 @@ if (!hasSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     try {
-      const routes = newApiRoutes();
-      await bootRuntime(routes);
-      installPermissionPolicy();
+      await bootRuntimeWithPluginRecovery();
+      installPermissionPolicy({
+        session: session.defaultSession,
+        getRuntimeUrl: () => runtimeUrl,
+      });
       disposeDesktopDomains = registerDesktopDomains({
         ipcMain,
         BrowserWindow,
         WebContentsView,
+        clipboard,
         dialog,
         shell,
         safeStorage,
         app,
         dshHome,
+        sshService,
         workspace,
         getMainWindow: () => mainWindow,
         getRuntimeUrl: () => runtimeUrl,
         getLoginUrl: () => loginUrl,
-        newApiRoutes: routes,
-        getNewApiOpenAiBaseUrl: (platformUrl) =>
-          newApiOpenAiProxy?.baseUrlFor(platformUrl) || "",
+        newApiRoutes: configuredNewApiRoutes,
         openMainApp: () => {
-          if (mainWindow && runtimeUrl) void mainWindow.loadURL(runtimeUrl);
+          if (!mainWindow || !runtimeUrl) return;
+          void loadRuntimePage(mainWindow).catch((error) => {
+            console.error("BOTCF页面启动失败：", error);
+            dialog.showErrorBox("BOTCF页面启动失败", reasonMessage(error));
+          });
         },
         openLogin: () => {
           if (mainWindow && loginUrl) void mainWindow.loadURL(loginUrl);
@@ -240,12 +380,17 @@ if (!hasSingleInstanceLock) {
   });
 }
 
-app.on("before-quit", () => {
-  isQuitting = true;
-  disposeDesktopDomains?.();
-  disposeDesktopDomains = undefined;
-  void newApiOpenAiProxy?.close();
-  void runtime?.close();
+nativeAutoUpdater.on("before-quit-for-update", () => {
+  void prepareToQuit();
+});
+
+app.on("before-quit", (event) => {
+  if (quitReady) return;
+  event.preventDefault();
+  void prepareToQuit().finally(() => {
+    quitReady = true;
+    app.quit();
+  });
 });
 
 app.on("window-all-closed", () => {

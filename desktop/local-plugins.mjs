@@ -15,6 +15,9 @@ import path from "node:path";
 import { resolvePhysicalAsarPath } from "../scripts/ensure-node-pty-helper.mjs";
 
 export const bundledPluginNames = [
+  "laobos-context-window",
+  "laobos-performance",
+  "laobos-shell",
   "laobos-system-tools",
   "laobos-newapi-console",
   "laobos-route-status",
@@ -26,6 +29,7 @@ export const bundledPluginNames = [
   "laobos-ssh",
   "laobos-app-manager",
   "laobos-market",
+  "laobos-updater",
 ];
 
 const markerName = ".laobos-managed-plugin.json";

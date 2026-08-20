@@ -36,6 +36,7 @@ export function startDshRuntime({
   pluginMode = "link",
   platform = process.platform,
   startupTimeoutMs = 30_000,
+  runtimeEnv = {},
 }) {
   const studioRoot = resolve(dirname(patchFile), "..");
   ensureNodePtySpawnHelper(studioRoot);
@@ -65,10 +66,12 @@ export function startDshRuntime({
     env: {
       ...process.env,
       LAOBOS_STUDIO_ROOT: studioRoot,
+      LAOBOS_SHELL_STATE_PATH: resolve(dshHome, "data", "laobos-shell-state.json"),
       DSH_HOME: dshHome,
       DSH_TELEMETRY_DISABLED:
         process.env.DSH_TELEMETRY_DISABLED || "1",
       ...(electronRunAsNode ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
+      ...runtimeEnv,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

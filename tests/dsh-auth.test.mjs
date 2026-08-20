@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
   DSH_ACCOUNT_CREDENTIAL_REF,
   DSH_ACCOUNT_OPENAI_ROUTE_ID,
   DSH_ACCOUNT_ROUTE_ID,
@@ -14,8 +15,12 @@ import {
   configureDshAccountRoute,
   configureDshTokenRoutes,
   dshTokenOpenAiRouteId,
+  ensureManagedNewApiTokens,
   getNewApiAccountUsage,
   isOpenAiNativeModel,
+  isManagedNewApiToken,
+  loadNewApiAccountAuthorization,
+  managedNewApiTokenSpecs,
   newApiModelCapability,
   newApiModelCatalog,
   newApiModelProfile,
@@ -57,7 +62,14 @@ test("NewAPI authorization fails over, selects the newest enabled token, and loa
         data: {
           items: [
             { id: 3, name: "disabled", status: 2, key: "old" },
-            { id: 7, name: "active", status: 1, key: "full-key" },
+            {
+              id: 7,
+              name: DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
+              status: 1,
+              key: "full-key",
+              group: "codex-pro",
+              unlimited_quota: true,
+            },
           ],
           total: 2,
         },
@@ -115,6 +127,80 @@ test("saved enabled NewAPI token wins over the newest fallback", () => {
   assert.equal(selectNewApiToken(tokens, 99)?.id, 8);
 });
 
+test("one managed BOTCF key is bound to codex-pro without overriding an explicit key", async () => {
+  const created = [];
+  let tokenItems = [
+    { id: 5, name: "日常开发", status: 1, key: "ordinary-key" },
+  ];
+  const fetchImpl = async (input, init = {}) => {
+    const url = String(input);
+    if (url.includes("/api/token/?")) {
+      return newApiResponse({
+        success: true,
+        data: { items: tokenItems, total: tokenItems.length },
+      });
+    }
+    if (url.endsWith("/api/user/self/groups")) {
+      return newApiResponse({
+        success: true,
+        data: {
+          "codex-pro": { desc: "🚀codex-pro" },
+          "claude-pro": { desc: "🚀claude-pro" },
+          default: { desc: "默认分组" },
+        },
+      });
+    }
+    if (url.endsWith("/api/token/") && init.method === "POST") {
+      const body = JSON.parse(String(init.body));
+      created.push(body);
+      tokenItems = [
+        ...tokenItems,
+        {
+          id: 10 + created.length,
+          name: body.name,
+          status: 1,
+          key: `managed-${created.length}`,
+          group: body.group,
+          unlimited_quota: true,
+          expired_time: -1,
+        },
+      ];
+      return newApiResponse({ success: true, data: null });
+    }
+    throw new Error(`unexpected request: ${url}`);
+  };
+
+  assert.deepEqual(managedNewApiTokenSpecs({
+    "codex-pro": { desc: "🚀codex-pro" },
+    "claude-pro": { desc: "🚀claude-pro" },
+  }), [
+    { name: DEFAULT_MANAGED_NEWAPI_TOKEN_NAME, group: "codex-pro" },
+  ]);
+  const repaired = await ensureManagedNewApiTokens(
+    "https://botcf.example",
+    { cookie: "session=x", userId: "1" },
+    { fetchImpl },
+  );
+  assert.deepEqual(created.map(({ name, group }) => ({ name, group })), [
+    { name: DEFAULT_MANAGED_NEWAPI_TOKEN_NAME, group: "codex-pro" },
+  ]);
+  assert.equal(repaired.defaultToken.name, DEFAULT_MANAGED_NEWAPI_TOKEN_NAME);
+  assert.equal(repaired.managedTokens.every(isManagedNewApiToken), true);
+  assert.equal(isManagedNewApiToken("🚀codex-pro"), false);
+  assert.equal(
+    selectNewApiToken(repaired.tokens, 5, {
+      fallbackName: DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
+    })?.id,
+    5,
+  );
+  assert.equal(
+    selectNewApiToken(repaired.tokens, 999, {
+      fallbackName: DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
+    })?.name,
+    DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
+  );
+});
+
 test("DSH route configuration stores the key separately and selects a default model", async () => {
   const requests = [];
   const fetchImpl = async (_input, init) => {
@@ -147,12 +233,7 @@ test("DSH route configuration stores the key separately and selects a default mo
           {
             id: DSH_ACCOUNT_ROUTE_ID,
             name: "BOTCF NewAPI",
-            models: [{ id: "model-b", name: "model-b" }],
-          },
-          {
-            id: DSH_ACCOUNT_OPENAI_ROUTE_ID,
-            name: "BOTCF NewAPI · OpenAI",
-            models: [{ id: "gpt-5", name: "gpt-5" }],
+            models: [{ id: "gpt-5", name: "gpt-5" }, { id: "model-b", name: "model-b" }],
           },
         ],
         failures: [],
@@ -173,14 +254,13 @@ test("DSH route configuration stores the key separately and selects a default mo
   const result = await configureDshAccountRoute({
     dshUrl: "http://127.0.0.1:39123",
     platformUrl: "https://edge-cn.botcf.com",
-    openAiBaseUrl: "http://127.0.0.1:39124/targets/account/v1",
     apiKey: "test-secret-key",
     models: ["gpt-5", "model-b"],
     fetchImpl,
   });
 
   assert.deepEqual(result, {
-    provider: DSH_ACCOUNT_OPENAI_ROUTE_ID,
+    provider: DSH_ACCOUNT_ROUTE_ID,
     model: "gpt-5",
     modelCount: 2,
     sessionId: "session-after-login",
@@ -193,28 +273,24 @@ test("DSH route configuration stores the key separately and selects a default mo
   const route = routeMutation?.payload.ops.find(
     (op) => op.path.at(-1) === DSH_ACCOUNT_ROUTE_ID,
   ).value;
-  const openAiRoute = routeMutation?.payload.ops.find(
-    (op) => op.path.at(-1) === DSH_ACCOUNT_OPENAI_ROUTE_ID,
-  ).value;
   assert.equal(route.baseURL, "https://edge-cn.botcf.com/v1");
   assert.equal(route.api, "openai-completions");
-  assert.deepEqual(route.models, [{ id: "model-b" }]);
-  assert.equal(openAiRoute.api, "openai-responses");
-  assert.equal(openAiRoute.baseURL, "http://127.0.0.1:39124/targets/account/v1");
-  assert.deepEqual(openAiRoute.models[0].id, "gpt-5");
-  assert.equal(openAiRoute.models[0].compat, undefined);
+  assert.deepEqual(route.models.map((model) => model.id), ["gpt-5", "model-b"]);
+  assert.equal(routeMutation?.payload.ops.some(
+    (op) => op.op === "set" && op.path.at(-1) === DSH_ACCOUNT_OPENAI_ROUTE_ID,
+  ), false);
   assert.equal(JSON.stringify(route).includes("test-secret-key"), false);
   assert.deepEqual(
     requests.find((request) => request.method === "session.selectModel")?.payload,
     {
       sessionId: "session-after-login",
-      provider: DSH_ACCOUNT_OPENAI_ROUTE_ID,
+      provider: DSH_ACCOUNT_ROUTE_ID,
       model: "gpt-5",
     },
   );
 });
 
-test("all enabled NewAPI tokens become isolated DSH routes with reasoning metadata", async () => {
+test("DSH route composer isolates the requested token routes with reasoning metadata", async () => {
   const requests = [];
   const fetchImpl = async (_input, init) => {
     const request = JSON.parse(String(init.body));
@@ -229,6 +305,7 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
               [DSH_ACCOUNT_ROUTE_ID]: { displayName: "legacy" },
               [DSH_ACCOUNT_OPENAI_ROUTE_ID]: { displayName: "legacy-openai" },
               "botcf-token-99": { displayName: "stale" },
+              "botcf-token-11-openai": { displayName: "stale-protocol-route" },
               "botcf-token-12": { displayName: "old-completions-route" },
               local: { displayName: "keep" },
             },
@@ -241,9 +318,8 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
       "settings.mutate": { revision: 10 },
       "llm.models": {
         groups: [
-          { id: "botcf-token-11", models: [{ id: "deepseek-reasoner" }, { id: "plain-chat" }] },
-          { id: "botcf-token-11-openai", models: [{ id: "gpt-5" }] },
-          { id: "botcf-token-12-openai", models: [{ id: "gpt-5" }] },
+          { id: "botcf-token-11", models: [{ id: "gpt-5" }, { id: "deepseek-reasoner" }, { id: "plain-chat" }] },
+          { id: "botcf-token-12", models: [{ id: "gpt-5" }] },
         ],
         failures: [],
       },
@@ -260,7 +336,6 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
   const result = await configureDshTokenRoutes({
     dshUrl: "http://127.0.0.1:39123",
     platformUrl: "https://edge-cn.botcf.com",
-    openAiBaseUrl: "http://127.0.0.1:39124/targets/token/v1",
     tokenAuthorizations: [
       {
         token: { id: 11, name: "primary", status: 1, modelLimitsEnabled: false },
@@ -280,9 +355,9 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
     fetchImpl,
   });
 
-  assert.equal(result.provider, "botcf-token-12-openai");
+  assert.equal(result.provider, "botcf-token-12");
   assert.equal(result.tokenCount, 2);
-  assert.equal(result.routeCount, 3);
+  assert.equal(result.routeCount, 2);
   assert.equal(result.modelCount, 4);
   assert.equal(result.uniqueModelCount, 3);
   assert.equal(result.reasoningModelCount, 2);
@@ -290,20 +365,13 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
   assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === DSH_ACCOUNT_ROUTE_ID));
   assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === DSH_ACCOUNT_OPENAI_ROUTE_ID));
   assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === "botcf-token-99"));
-  assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === "botcf-token-12"));
+  assert.ok(mutation.payload.ops.some((op) => op.op === "unset" && op.path.at(-1) === "botcf-token-11-openai"));
   assert.equal(mutation.payload.ops.some((op) => op.path.at(-1) === "local"), false);
   const primary = mutation.payload.ops.find((op) => op.path.at(-1) === "botcf-token-11").value;
-  const primaryOpenAi = mutation.payload.ops.find(
-    (op) => op.path.at(-1) === "botcf-token-11-openai",
-  ).value;
   assert.equal(primary.apiKeyEnv, `${DSH_TOKEN_CREDENTIAL_PREFIX}11`);
   assert.equal(primary.api, "openai-completions");
-  assert.deepEqual(primary.models.map((model) => model.id), ["deepseek-reasoner", "plain-chat"]);
-  assert.equal(primaryOpenAi.apiKeyEnv, `${DSH_TOKEN_CREDENTIAL_PREFIX}11`);
-  assert.equal(primaryOpenAi.api, "openai-responses");
-  assert.equal(primaryOpenAi.baseURL, "http://127.0.0.1:39124/targets/token/v1");
-  assert.deepEqual(primaryOpenAi.models.map((model) => model.id), ["gpt-5"]);
-  assert.deepEqual(primaryOpenAi.models[0].reasoningEfforts, {
+  assert.deepEqual(primary.models.map((model) => model.id), ["gpt-5", "deepseek-reasoner", "plain-chat"]);
+  assert.deepEqual(primary.models[0].reasoningEfforts, {
     off: null,
     minimal: "minimal",
     low: "low",
@@ -311,7 +379,7 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
     high: "high",
     xhigh: "xhigh",
   });
-  assert.equal(primaryOpenAi.models[0].compat, undefined);
+  assert.equal(primary.models[0].compat.supportsReasoningEffort, true);
   assert.equal(JSON.stringify(mutation).includes("test-primary-key"), false);
   const unsetCredentialRefs = requests
     .filter((request) => request.method === "credentials.unset")
@@ -322,7 +390,7 @@ test("all enabled NewAPI tokens become isolated DSH routes with reasoning metada
   ].sort());
   assert.deepEqual(
     requests.find((request) => request.method === "session.selectModel").payload,
-    { sessionId: "blank-session", provider: "botcf-token-12-openai", model: "gpt-5" },
+    { sessionId: "blank-session", provider: "botcf-token-12", model: "gpt-5" },
   );
 });
 
@@ -341,6 +409,11 @@ test("NewAPI reasoning profiles stay capability-aware", () => {
   assert.equal(newApiModelProfile("deepseek-reasoner").compat.thinkingFormat, "deepseek");
   assert.equal(newApiModelProfile("qwen3-235b").compat.thinkingFormat, "qwen");
   assert.equal(newApiModelProfile("gpt-5.4").compat.supportsReasoningEffort, true);
+  const sol = newApiModelCapability("gpt-5.6-sol");
+  assert.equal(sol.rule, "openai-gpt-5.6-family");
+  assert.deepEqual(sol.efforts, ["off", "low", "medium", "high", "xhigh", "max"]);
+  assert.equal(newApiModelProfile("gpt-5.6-sol-openai-compact").reasoningEfforts.max, "max");
+  assert.equal(newApiModelCapability("gpt-5.5").efforts.includes("max"), false);
 });
 
 test("NewAPI model capabilities prefer manual overrides, then upstream declarations, then rules", () => {
@@ -403,7 +476,7 @@ test("NewAPI account usage reports total, used, remaining and requests", async (
   );
 });
 
-test("real DSH runtime accepts multi-token routes and reasoning levels", async () => {
+test("real DSH runtime accepts isolated token routes and reasoning levels", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "laobos-newapi-routes-"));
   const workspace = path.join(root, "workspace");
   await mkdir(workspace);
@@ -418,7 +491,6 @@ test("real DSH runtime accepts multi-token routes and reasoning levels", async (
     const result = await configureDshTokenRoutes({
       dshUrl: await runtime.ready,
       platformUrl: "https://edge-cn.botcf.com",
-      openAiBaseUrl: "http://127.0.0.1:9/targets/runtime/v1",
       tokenAuthorizations: [
         {
           token: { id: 31, name: "runtime-a", status: 1, modelLimitsEnabled: false },
@@ -439,9 +511,9 @@ test("real DSH runtime accepts multi-token routes and reasoning levels", async (
       selectedTokenId: 31,
     });
     assert.equal(result.tokenCount, 2);
-    assert.equal(result.routeCount, 3);
+    assert.equal(result.routeCount, 2);
     assert.equal(result.reasoningModelCount, 3);
-    assert.equal(result.provider, "botcf-token-31-openai");
+    assert.equal(result.provider, "botcf-token-31");
   } finally {
     await runtime.close();
     await rm(root, { recursive: true, force: true });
@@ -492,6 +564,79 @@ test("automatic-login profile encrypts the password and never stores plaintext",
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("automatic-login profile falls back to process memory without writing plaintext", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "botcf-auth-session-profile-"));
+  const filePath = path.join(root, "login-profile.json");
+  try {
+    const store = new LoginProfileStore({
+      filePath,
+      safeStorage: { isEncryptionAvailable: () => false },
+    });
+    const saved = await store.save({
+      username: "user",
+      displayName: "User",
+      autoLogin: true,
+      password: "test-session-password",
+      selectedTokenId: 9,
+    });
+    assert.equal(saved.autoLoginEnabled, true);
+    assert.equal(saved.sessionOnly, true);
+    assert.equal((await readFile(filePath, "utf8")).includes("test-session-password"), false);
+    assert.deepEqual(await store.load(), {
+      username: "user",
+      displayName: "User",
+      autoLogin: true,
+      password: "test-session-password",
+      hasPassword: true,
+      passwordLocked: false,
+      sessionOnly: true,
+      selectedTokenId: 9,
+    });
+    await store.clearSecret();
+    assert.equal((await store.load()).password, "");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("NewAPI authorization loads only the explicitly selected token key", async () => {
+  const keyRequests = [];
+  const tokenItems = Array.from({ length: 7 }, (_, index) => ({
+    id: index + 1,
+    name: `token-${index + 1}`,
+    status: 1,
+  }));
+  const fetchImpl = async (input) => {
+    const url = String(input);
+    if (url.includes("/api/token/?")) {
+      return newApiResponse({ success: true, data: { items: tokenItems, total: 7 } });
+    }
+    if (url.endsWith("/api/user/models")) {
+      return newApiResponse({ success: true, data: ["deepseek-chat", "account-only-model"] });
+    }
+    if (/\/api\/token\/\d+\/key$/u.test(url)) {
+      keyRequests.push(url);
+      return newApiResponse({ success: true, data: { key: `key-${url.match(/\d+/u)[0]}` } });
+    }
+    if (url.endsWith("/v1/models")) {
+      return newApiResponse({ data: [{ id: "deepseek-chat" }] });
+    }
+    throw new Error(`unexpected request: ${url}`);
+  };
+  const authorization = await loadNewApiAccountAuthorization({
+    platformUrl: "https://botcf.example",
+    session: { cookie: "session=x", userId: "1" },
+    selectedTokenId: 3,
+    fetchImpl,
+  });
+  assert.deepEqual(
+    authorization.tokenAuthorizations.map(({ token }) => token.id),
+    [3],
+  );
+  assert.deepEqual(authorization.models, ["deepseek-chat"]);
+  assert.deepEqual(keyRequests, ["https://botcf.example/api/token/3/key"]);
 });
 
 test("desktop sender policy trusts the exact local login page but rejects other files", () => {

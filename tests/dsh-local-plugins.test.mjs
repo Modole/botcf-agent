@@ -24,11 +24,13 @@ test("copied bundled plugins update by content fingerprint and reject unmanaged 
 
   try {
     await mkdir(path.join(source, "lib"), { recursive: true });
+    await mkdir(path.join(source, "assets"), { recursive: true });
     await writeFile(path.join(source, "package.json"), JSON.stringify({
       name: "@laobos/dsh-fixture",
       version: "1.0.0",
     }));
     await writeFile(path.join(source, "lib", "index.js"), "export default 1;\n");
+    await writeFile(path.join(source, "assets", "logo.png"), "fixture-logo");
 
     ensureBundledPlugins({
       studioRoot,
@@ -38,6 +40,7 @@ test("copied bundled plugins update by content fingerprint and reject unmanaged 
     });
     assert.equal((await lstat(installed)).isSymbolicLink(), false);
     assert.equal(await readFile(path.join(installed, "lib", "index.js"), "utf8"), "export default 1;\n");
+    assert.equal(await readFile(path.join(installed, "assets", "logo.png"), "utf8"), "fixture-logo");
 
     await writeFile(path.join(source, "lib", "index.js"), "export default 2;\n");
     ensureBundledPlugins({

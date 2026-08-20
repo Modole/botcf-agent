@@ -3,7 +3,7 @@
 import { access, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { defaultDshHome, migratePiOnFirstRun } from "../migrations/auto-pi.mjs";
 import { ensureNodePtySpawnHelper } from "./ensure-node-pty-helper.mjs";
 import { bundledPluginMode, ensureBundledPlugins } from "../desktop/local-plugins.mjs";
@@ -13,6 +13,9 @@ const projectRoot = resolve(scriptDirectory, "..");
 process.env.LAOBOS_STUDIO_ROOT ??= projectRoot;
 const dshBin = join(projectRoot, "node_modules", "@deepseek-ai", "dsh", "lib", "bin.js");
 const patchFile = join(projectRoot, "config", "laobos.cordis.patch.yml");
+const asarBootstrapUrl = pathToFileURL(
+  join(projectRoot, "desktop", "dsh-asar-bootstrap.mjs"),
+).href;
 const platformPatchFile = process.platform === "win32"
   ? join(projectRoot, "config", "laobos.windows.cordis.patch.yml")
   : undefined;
@@ -83,11 +86,12 @@ async function main() {
   ];
   const child = spawn(
     process.execPath,
-    ["--expose-internals", dshBin, ...dshArguments],
+    ["--import", asarBootstrapUrl, "--expose-internals", dshBin, ...dshArguments],
     {
       cwd: workspace,
       env: {
         ...process.env,
+        LAOBOS_SHELL_STATE_PATH: join(dshHome, "data", "laobos-shell-state.json"),
         DSH_HOME: dshHome,
         DSH_TELEMETRY_DISABLED:
           process.env.DSH_TELEMETRY_DISABLED || "1",

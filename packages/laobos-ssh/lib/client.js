@@ -9437,13 +9437,58 @@ ${h2.join(`
       const { useCallback, useEffect, useMemo, useRef, useState } = React;
       const css = `${xterm_default}
 
-      .lbs-ssh-panel{background:var(--dsw-alias-bg-base);bottom:0;color:var(--dsw-alias-label-primary);display:grid;grid-template-rows:42px minmax(0,1fr) 24px;left:var(--lbs-left-column,280px);pointer-events:auto;position:fixed;right:var(--lbs-right-column,56px);top:0;z-index:2147483060}.lbs-ssh-toolbar{align-items:center;background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1);display:flex;gap:4px;padding:0 8px}.lbs-ssh-toolbar strong{font-size:13px;margin:0 4px}.lbs-ssh-toolbar-spacer{flex:1}.lbs-ssh-button,.lbs-ssh-icon{appearance:none;background:transparent;border:0;border-radius:6px;color:inherit;cursor:pointer;font:inherit;font-size:11px;height:29px;padding:0 9px}.lbs-ssh-icon{display:grid;padding:0;place-items:center;width:29px}.lbs-ssh-button:hover,.lbs-ssh-icon:hover{background:var(--dsw-alias-interactive-bg-hover)}.lbs-ssh-button.primary{background:var(--dsw-alias-interactive-bg-primary);color:var(--dsw-alias-label-on-primary)}.lbs-ssh-button:disabled,.lbs-ssh-icon:disabled{cursor:not-allowed;opacity:.42}.lbs-ssh-layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:0}.lbs-ssh-sidebar{background:var(--dsw-alias-bg-layer-1);border-right:1px solid var(--dsw-alias-border-l1);display:grid;grid-template-rows:42px minmax(0,1fr);min-height:0}.lbs-ssh-search{align-items:center;display:flex;padding:7px}.lbs-ssh-search input{background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;box-sizing:border-box;color:inherit;font:11px inherit;height:28px;padding:0 8px;width:100%}.lbs-ssh-groups{min-height:0;overflow:auto;padding:0 5px 8px}.lbs-ssh-group h3{align-items:center;color:var(--dsw-alias-label-tertiary);display:flex;font-size:9px;height:24px;margin:0;padding:0 5px}.lbs-ssh-group h3 span{margin-left:auto}.lbs-ssh-row{align-items:center;border-radius:6px;display:grid;grid-template-columns:minmax(0,1fr) 27px 27px 27px;margin-bottom:2px}.lbs-ssh-row[data-active=true],.lbs-ssh-row:hover{background:var(--dsw-alias-interactive-bg-hover)}.lbs-ssh-row-main{background:transparent;border:0;color:inherit;cursor:pointer;display:grid;font:inherit;gap:2px;min-width:0;padding:7px 5px 7px 8px;text-align:left}.lbs-ssh-row-main strong,.lbs-ssh-row-main small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbs-ssh-row-main strong{font-size:11px}.lbs-ssh-row-main small{color:var(--dsw-alias-label-tertiary);font-size:9px}.lbs-ssh-row-action{background:transparent;border:0;border-radius:5px;color:var(--dsw-alias-label-secondary);cursor:pointer;height:25px;opacity:.1}.lbs-ssh-row:hover .lbs-ssh-row-action,.lbs-ssh-row-action:focus-visible{opacity:1}.lbs-ssh-row-action:hover{background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}.lbs-ssh-row-action.danger:hover{color:#d94b4b}.lbs-ssh-empty-list{align-content:center;color:var(--dsw-alias-label-tertiary);display:grid;font-size:10px;gap:8px;justify-items:center;min-height:150px;padding:14px;text-align:center}.lbs-ssh-workspace{background:#101419;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}.lbs-ssh-tabs{background:#181d23;border-bottom:1px solid #2b323b;display:flex;min-height:34px;overflow:auto hidden}.lbs-ssh-tab{align-items:center;border-right:1px solid #2b323b;border-top:2px solid transparent;color:#95a0ab;display:flex;max-width:200px;min-width:125px}.lbs-ssh-tab[data-active=true]{background:#101419;border-top-color:#55b58a;color:#e8edf2}.lbs-ssh-tab-main{align-items:center;background:transparent;border:0;color:inherit;cursor:pointer;display:flex;flex:1;font:10px inherit;gap:6px;min-width:0;padding:0 8px}.lbs-ssh-tab-main span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbs-ssh-tab-close{background:transparent;border:0;color:inherit;height:25px;width:25px}.lbs-ssh-dot{background:#87929d;border-radius:50%;height:6px;width:6px}.lbs-ssh-dot[data-state=connected]{background:#39b87b}.lbs-ssh-dot[data-state=connecting],.lbs-ssh-dot[data-state=awaiting]{background:#e1a83d}.lbs-ssh-dot[data-state=error]{background:#e25d68}.lbs-ssh-stage{min-height:0;position:relative}.lbs-ssh-surface{inset:0;pointer-events:none;position:absolute;visibility:hidden}.lbs-ssh-surface[data-active=true]{pointer-events:auto;visibility:visible}.lbs-ssh-host{box-sizing:border-box;height:100%;padding:8px}.lbs-ssh-empty{align-content:center;color:#8f9aa6;display:grid;gap:9px;height:100%;justify-items:center;padding:28px;text-align:center}.lbs-ssh-empty strong{color:#e3e9ee;font-size:13px}.lbs-ssh-empty p{font-size:11px;line-height:1.5;margin:0;max-width:430px}.lbs-ssh-error{background:#482129;color:#ffc4ca;font-size:11px;left:10px;max-width:calc(100% - 20px);padding:7px 10px;position:absolute;top:9px;z-index:3}.lbs-ssh-global-error{background:#482129;border:1px solid #6d303a;border-radius:6px;color:#ffc4ca;font-size:10px;max-width:min(520px,calc(100% - 20px));padding:7px 10px;pointer-events:none;position:absolute;right:10px;top:48px;z-index:6}.lbs-ssh-status{align-items:center;background:var(--dsw-alias-bg-layer-1);border-top:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-tertiary);display:flex;font-size:9px;gap:12px;padding:0 8px}.lbs-ssh-status span:last-child{margin-left:auto}.lbs-ssh-modal-backdrop{align-items:center;background:rgba(0,0,0,.46);display:flex;inset:0;justify-content:center;padding:22px;position:fixed;z-index:2147483220}.lbs-ssh-modal{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:12px;box-shadow:var(--dsw-shadow-lv3);display:grid;grid-template-rows:46px minmax(0,1fr) auto;max-height:min(760px,92vh);overflow:hidden;width:min(610px,calc(100vw - 34px))}.lbs-ssh-modal.wide{width:min(820px,calc(100vw - 34px))}.lbs-ssh-modal-header{align-items:center;border-bottom:1px solid var(--dsw-alias-border-l1);display:flex;padding:0 14px}.lbs-ssh-modal-header h2{font-size:14px;margin:0}.lbs-ssh-modal-header button{margin-left:auto}.lbs-ssh-modal-body{min-height:0;overflow:auto;padding:15px}.lbs-ssh-modal-footer{border-top:1px solid var(--dsw-alias-border-l1);display:flex;gap:7px;justify-content:flex-end;padding:10px 14px}.lbs-ssh-form{display:grid;gap:12px}.lbs-ssh-form-grid{display:grid;gap:10px;grid-template-columns:1fr 110px}.lbs-ssh-form label{color:var(--dsw-alias-label-secondary);display:grid;font-size:10px;gap:5px}.lbs-ssh-form .wide{grid-column:1/-1}.lbs-ssh-form input,.lbs-ssh-form select,.lbs-ssh-form textarea{background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;box-sizing:border-box;color:inherit;font:11px inherit;height:32px;padding:0 8px;width:100%}.lbs-ssh-form textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;height:112px;padding:8px;resize:vertical}.lbs-ssh-check{align-items:center!important;display:flex!important;gap:7px!important}.lbs-ssh-check input{height:14px!important;width:14px!important}.lbs-ssh-help{color:var(--dsw-alias-label-tertiary);font-size:9px;line-height:1.5;margin:0}.lbs-ssh-form-error{color:#d94b4b;font-size:10px;margin:0}.lbs-ssh-credentials{display:grid;gap:7px}.lbs-ssh-credential{align-items:center;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:9px}.lbs-ssh-credential span{display:grid;gap:2px}.lbs-ssh-credential small{color:var(--dsw-alias-label-tertiary);font-size:9px}.lbs-ssh-fingerprint{background:var(--dsw-alias-bg-base);border-radius:6px;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;padding:9px;word-break:break-all}@media(max-width:850px){.lbs-ssh-panel{left:0;right:0}.lbs-ssh-layout{grid-template-columns:195px minmax(0,1fr)}}@media(max-width:620px){.lbs-ssh-layout{grid-template-columns:1fr}.lbs-ssh-sidebar{display:none}.lbs-ssh-toolbar strong{display:none}}
+      .lbs-ssh-panel{background:var(--dsw-alias-bg-base);bottom:0;color:var(--dsw-alias-label-primary);display:grid;grid-template-rows:42px minmax(0,1fr) 24px;left:var(--lbs-left-column,280px);pointer-events:auto;position:fixed;right:var(--lbs-right-column,56px);top:0;z-index:2147483060}.lbs-ssh-toolbar{align-items:center;background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1);display:flex;gap:4px;padding:0 8px}.lbs-ssh-toolbar strong{font-size:13px;margin:0 4px}.lbs-ssh-toolbar-spacer{flex:1}.lbs-ssh-button,.lbs-ssh-icon{appearance:none;background:transparent;border:0;border-radius:6px;color:inherit;cursor:pointer;font:inherit;font-size:11px;height:29px;padding:0 9px}.lbs-ssh-icon{display:grid;padding:0;place-items:center;width:29px}.lbs-ssh-button:hover,.lbs-ssh-icon:hover{background:var(--dsw-alias-interactive-bg-hover)}.lbs-ssh-button.primary{background:var(--dsw-alias-interactive-bg-primary);color:var(--dsw-alias-label-on-primary)}.lbs-ssh-button:disabled,.lbs-ssh-icon:disabled{cursor:not-allowed;opacity:.42}.lbs-ssh-layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:0}.lbs-ssh-sidebar{background:var(--dsw-alias-bg-layer-1);border-right:1px solid var(--dsw-alias-border-l1);display:grid;grid-template-rows:42px minmax(0,1fr);min-height:0}.lbs-ssh-search{align-items:center;display:flex;padding:7px}.lbs-ssh-search input{background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;box-sizing:border-box;color:inherit;font:11px inherit;height:28px;padding:0 8px;width:100%}.lbs-ssh-groups{min-height:0;overflow:auto;padding:0 5px 8px}.lbs-ssh-group h3{align-items:center;color:var(--dsw-alias-label-tertiary);display:flex;font-size:9px;height:24px;margin:0;padding:0 5px}.lbs-ssh-group h3 span{margin-left:auto}.lbs-ssh-row{align-items:center;border-radius:6px;display:grid;grid-template-columns:minmax(0,1fr) 27px 27px 27px;margin-bottom:2px}.lbs-ssh-row[data-active=true],.lbs-ssh-row:hover{background:var(--dsw-alias-interactive-bg-hover)}.lbs-ssh-row-main{background:transparent;border:0;color:inherit;cursor:pointer;display:grid;font:inherit;gap:2px;min-width:0;padding:7px 5px 7px 8px;text-align:left}.lbs-ssh-row-main strong,.lbs-ssh-row-main small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbs-ssh-row-main strong{font-size:11px}.lbs-ssh-row-main small{color:var(--dsw-alias-label-tertiary);font-size:9px}.lbs-ssh-row-action{background:transparent;border:0;border-radius:5px;color:var(--dsw-alias-label-secondary);cursor:pointer;height:25px;opacity:.1}.lbs-ssh-row:hover .lbs-ssh-row-action,.lbs-ssh-row-action:focus-visible{opacity:1}.lbs-ssh-row-action:hover{background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}.lbs-ssh-row-action.danger:hover{color:#d94b4b}.lbs-ssh-empty-list{align-content:center;color:var(--dsw-alias-label-tertiary);display:grid;font-size:10px;gap:8px;justify-items:center;min-height:150px;padding:14px;text-align:center}.lbs-ssh-workspace{background:var(--dsw-alias-bg-base);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}.lbs-ssh-tabs{background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1);display:flex;min-height:34px;overflow:auto hidden}.lbs-ssh-tab{align-items:center;border-right:1px solid var(--dsw-alias-border-l1);border-top:2px solid transparent;color:var(--dsw-alias-label-tertiary);display:flex;max-width:200px;min-width:125px}.lbs-ssh-tab[data-active=true]{background:var(--dsw-alias-bg-base);border-top-color:var(--dsw-alias-state-success-primary,#39b87b);color:var(--dsw-alias-label-primary)}.lbs-ssh-tab-main{align-items:center;background:transparent;border:0;color:inherit;cursor:pointer;display:flex;flex:1;font:10px inherit;gap:6px;min-width:0;padding:0 8px}.lbs-ssh-tab-main span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbs-ssh-tab-close{background:transparent;border:0;color:inherit;height:25px;width:25px}.lbs-ssh-dot{background:var(--dsw-alias-label-tertiary);border-radius:50%;height:6px;width:6px}.lbs-ssh-dot[data-state=connected]{background:var(--dsw-alias-state-success-primary,#39b87b)}.lbs-ssh-dot[data-state=connecting],.lbs-ssh-dot[data-state=awaiting]{background:var(--dsw-alias-state-warn-primary,#e1a83d)}.lbs-ssh-dot[data-state=error]{background:var(--dsw-alias-state-error-primary,#e25d68)}.lbs-ssh-stage{min-height:0;position:relative}.lbs-ssh-surface{inset:0;pointer-events:none;position:absolute;visibility:hidden}.lbs-ssh-surface[data-active=true]{pointer-events:auto;visibility:visible}.lbs-ssh-host{box-sizing:border-box;height:100%;padding:8px}.lbs-ssh-empty{align-content:center;color:var(--dsw-alias-label-tertiary);display:grid;gap:9px;height:100%;justify-items:center;padding:28px;text-align:center}.lbs-ssh-empty strong{color:var(--dsw-alias-label-primary);font-size:13px}.lbs-ssh-empty p{font-size:11px;line-height:1.5;margin:0;max-width:430px}.lbs-ssh-error{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#d94b4b) 10%,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-state-error-primary,#d94b4b);font-size:11px;left:10px;max-width:calc(100% - 20px);padding:7px 10px;position:absolute;top:9px;z-index:3}.lbs-ssh-global-error{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#d94b4b) 10%,var(--dsw-alias-bg-layer-1));border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary,#d94b4b) 28%,transparent);border-radius:6px;color:var(--dsw-alias-state-error-primary,#d94b4b);font-size:10px;max-width:min(520px,calc(100% - 20px));padding:7px 10px;pointer-events:none;position:absolute;right:10px;top:48px;z-index:6}.lbs-ssh-status{align-items:center;background:var(--dsw-alias-bg-layer-1);border-top:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-tertiary);display:flex;font-size:9px;gap:12px;padding:0 8px}.lbs-ssh-status span:last-child{margin-left:auto}.lbs-ssh-modal-backdrop{align-items:center;background:rgba(0,0,0,.46);display:flex;inset:0;justify-content:center;padding:22px;position:fixed;z-index:2147483220}.lbs-ssh-modal{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:12px;box-shadow:var(--dsw-shadow-lv3);display:grid;grid-template-rows:46px minmax(0,1fr) auto;max-height:min(760px,92vh);overflow:hidden;width:min(610px,calc(100vw - 34px))}.lbs-ssh-modal.wide{width:min(820px,calc(100vw - 34px))}.lbs-ssh-modal-header{align-items:center;border-bottom:1px solid var(--dsw-alias-border-l1);display:flex;padding:0 14px}.lbs-ssh-modal-header h2{font-size:14px;margin:0}.lbs-ssh-modal-header button{margin-left:auto}.lbs-ssh-modal-body{min-height:0;overflow:auto;padding:15px}.lbs-ssh-modal-footer{border-top:1px solid var(--dsw-alias-border-l1);display:flex;gap:7px;justify-content:flex-end;padding:10px 14px}.lbs-ssh-form{display:grid;gap:12px}.lbs-ssh-form-grid{display:grid;gap:10px;grid-template-columns:1fr 110px}.lbs-ssh-form label{color:var(--dsw-alias-label-secondary);display:grid;font-size:10px;gap:5px}.lbs-ssh-form .wide{grid-column:1/-1}.lbs-ssh-form input,.lbs-ssh-form select,.lbs-ssh-form textarea{background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;box-sizing:border-box;color:inherit;font:11px inherit;height:32px;padding:0 8px;width:100%}.lbs-ssh-form textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;height:112px;padding:8px;resize:vertical}.lbs-ssh-check{align-items:center!important;display:flex!important;gap:7px!important}.lbs-ssh-check input{height:14px!important;width:14px!important}.lbs-ssh-help{color:var(--dsw-alias-label-tertiary);font-size:9px;line-height:1.5;margin:0}.lbs-ssh-form-error{color:#d94b4b;font-size:10px;margin:0}.lbs-ssh-credentials{display:grid;gap:7px}.lbs-ssh-credential{align-items:center;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:9px}.lbs-ssh-credential span{display:grid;gap:2px}.lbs-ssh-credential small{color:var(--dsw-alias-label-tertiary);font-size:9px}.lbs-ssh-fingerprint{background:var(--dsw-alias-bg-base);border-radius:6px;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;padding:9px;word-break:break-all}@media(max-width:850px){.lbs-ssh-panel{left:0;right:0}.lbs-ssh-layout{grid-template-columns:195px minmax(0,1fr)}}@media(max-width:620px){.lbs-ssh-layout{grid-template-columns:1fr}.lbs-ssh-sidebar{display:none}.lbs-ssh-toolbar strong{display:none}}
+      .lbs-ssh-workspace,.lbs-ssh-stage{background:var(--dsw-alias-bg-base)}.lbs-ssh-tabs{background:var(--dsw-alias-bg-layer-1);border-bottom-color:var(--dsw-alias-border-l1)}.lbs-ssh-tab{border-right-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-tertiary)}.lbs-ssh-tab[data-active=true]{background:var(--dsw-alias-bg-base);border-top-color:var(--dsw-alias-state-success-primary,#39b87b);color:var(--dsw-alias-label-primary)}.lbs-ssh-empty{color:var(--dsw-alias-label-tertiary)}.lbs-ssh-empty strong{color:var(--dsw-alias-label-primary)}.lbs-ssh-error,.lbs-ssh-global-error{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#d94b4b) 10%,var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#d94b4b) 28%,transparent);color:var(--dsw-alias-state-error-primary,#d94b4b)}
+      .lbs-ssh-workspace[data-sftp=true]{grid-template-columns:minmax(0,1fr) 360px}.lbs-ssh-workspace[data-sftp=true] .lbs-ssh-tabs{grid-column:1/-1}.lbs-ssh-sftp{background:var(--dsw-alias-bg-layer-1);border-left:1px solid var(--dsw-alias-border-l1);display:grid;grid-template-rows:38px 36px minmax(0,1fr);min-height:0;min-width:0}.lbs-ssh-sftp-head,.lbs-ssh-sftp-path{align-items:center;border-bottom:1px solid var(--dsw-alias-border-l1);display:flex;gap:5px;padding:4px 7px}.lbs-ssh-sftp-head strong{font-size:11px}.lbs-ssh-sftp-head span{color:var(--dsw-alias-label-tertiary);font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbs-ssh-sftp-head button:first-of-type{margin-left:auto}.lbs-ssh-sftp-path input{background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:5px;color:inherit;flex:1;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;height:26px;padding:0 7px}.lbs-ssh-sftp-body{min-height:0;overflow:auto;padding:5px}.lbs-ssh-sftp-row{align-items:center;border-radius:5px;display:grid;font-size:10px;gap:6px;grid-template-columns:18px minmax(0,1fr) 64px 25px 25px 25px;padding:4px}.lbs-ssh-sftp-row:hover{background:var(--dsw-alias-interactive-bg-hover)}.lbs-ssh-sftp-name{background:transparent;border:0;color:inherit;cursor:pointer;overflow:hidden;padding:3px;text-align:left;text-overflow:ellipsis;white-space:nowrap}.lbs-ssh-sftp-size{color:var(--dsw-alias-label-tertiary);font-size:9px;text-align:right}.lbs-ssh-sftp-editor{display:grid;gap:7px;height:100%;grid-template-rows:32px minmax(0,1fr);padding:7px}.lbs-ssh-sftp-editor header{align-items:center;display:flex;gap:5px;min-width:0}.lbs-ssh-sftp-editor header strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbs-ssh-sftp-editor header button:first-of-type{margin-left:auto}.lbs-ssh-sftp-editor textarea{background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;color:inherit;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;padding:9px;resize:none}.lbs-ssh-global-notice{background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#39b87b) 10%,var(--dsw-alias-bg-layer-1));border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary,#39b87b) 28%,transparent);border-radius:6px;color:var(--dsw-alias-state-success-primary,#26895d);font-size:10px;max-width:min(520px,calc(100% - 20px));padding:7px 10px;position:absolute;right:10px;top:48px;z-index:6}@media(max-width:1000px){.lbs-ssh-workspace[data-sftp=true]{grid-template-columns:minmax(0,1fr) 300px}}
+      .lbs-ssh-panel[data-open=false],.lbs-ssh-panel[data-open=false] .lbs-ssh-surface{pointer-events:none!important;visibility:hidden!important}
     `;
       if (typeof document !== "undefined" && !document.querySelector('style[data-plugin-css="@laobos/dsh-ssh"]')) {
         const style = document.createElement("style");
         style.dataset.pluginCss = "@laobos/dsh-ssh";
         style.textContent = css;
         document.head.append(style);
+      }
+      function terminalTheme(element) {
+        const styles = getComputedStyle(element);
+        const color = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+        const dark = document.body.hasAttribute("data-ds-dark-theme");
+        return {
+          background: color("--dsw-alias-bg-base", dark ? "#151517" : "#ffffff"),
+          foreground: color("--dsw-alias-label-primary", dark ? "#f1f3f5" : "#0f1115"),
+          cursor: color("--dsw-alias-label-primary", dark ? "#f1f3f5" : "#0f1115"),
+          cursorAccent: color("--dsw-alias-bg-base", dark ? "#151517" : "#ffffff"),
+          selectionBackground: color("--dsw-alias-interactive-bg-active", dark ? "rgba(88,166,255,.28)" : "rgba(9,105,218,.18)"),
+          black: dark ? "#484f58" : "#24292f",
+          red: dark ? "#ff7b72" : "#cf222e",
+          green: dark ? "#3fb950" : "#1a7f37",
+          yellow: dark ? "#d29922" : "#9a6700",
+          blue: dark ? "#58a6ff" : "#0969da",
+          magenta: dark ? "#bc8cff" : "#8250df",
+          cyan: dark ? "#39c5cf" : "#1b7c83",
+          white: dark ? "#b1bac4" : "#6e7781",
+          brightBlack: dark ? "#6e7681" : "#57606a",
+          brightRed: dark ? "#ffa198" : "#a40e26",
+          brightGreen: dark ? "#56d364" : "#116329",
+          brightYellow: dark ? "#e3b341" : "#4d2d00",
+          brightBlue: dark ? "#79c0ff" : "#218bff",
+          brightMagenta: dark ? "#d2a8ff" : "#a475f9",
+          brightCyan: dark ? "#56d4dd" : "#3192aa",
+          brightWhite: dark ? "#f0f6fc" : "#24292f"
+        };
+      }
+      function syncTerminalTheme(terminal, element) {
+        const applyTheme = () => {
+          terminal.options.theme = terminalTheme(element);
+        };
+        const observer = new MutationObserver(applyTheme);
+        observer.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
+        const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+        media?.addEventListener?.("change", applyTheme);
+        applyTheme();
+        return () => {
+          observer.disconnect();
+          media?.removeEventListener?.("change", applyTheme);
+        };
       }
       function Modal({ title, wide, children, footer, onClose }) {
         return /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-modal-backdrop", onMouseDown: (event) => {
@@ -9458,12 +9503,15 @@ ${h2.join(`
           username: profile?.username || "",
           group: profile?.group || "",
           favorite: profile?.favorite === true,
+          authMode: profile?.authMode || "credential",
           credentialId: profile?.credentialId || "new",
           credentialName: "",
           type: "password",
           password: "",
           privateKey: "",
-          passphrase: ""
+          passphrase: "",
+          identityFile: profile?.identityFile || "",
+          proxyJump: profile?.proxyJump || ""
         });
         const [busy, setBusy] = useState(false);
         const [error, setError] = useState("");
@@ -9479,14 +9527,18 @@ ${h2.join(`
             setError("SSH 端口必须是 1-65535 的整数。");
             return;
           }
-          if (form.credentialId === "new" && (form.type === "password" ? !form.password : !form.privateKey.trim())) {
+          if (form.authMode === "credential" && form.credentialId === "new" && (form.type === "password" ? !form.password : !form.privateKey.trim())) {
             setError(form.type === "password" ? "请输入登录密码。" : "请输入私钥。");
+            return;
+          }
+          if (form.authMode === "identityFile" && !form.identityFile.trim()) {
+            setError("请输入私钥文件路径。");
             return;
           }
           setBusy(true);
           try {
-            let credentialId = form.credentialId;
-            if (credentialId === "new") {
+            let credentialId = form.authMode === "credential" ? form.credentialId : "";
+            if (form.authMode === "credential" && credentialId === "new") {
               if (!encryptionAvailable) throw new Error("系统安全存储不可用，当前不能持久保存 SSH 凭据。");
               const credential = await window.laobosDesktop.ssh.saveCredential({
                 name: form.credentialName.trim() || `${form.name.trim()} 凭据`,
@@ -9503,9 +9555,14 @@ ${h2.join(`
               host: form.host.trim(),
               port,
               username: form.username.trim(),
+              authMode: form.authMode,
               credentialId,
+              identityFile: form.identityFile.trim(),
+              proxyJump: form.proxyJump.trim(),
               group: form.group.trim(),
-              favorite: form.favorite
+              favorite: form.favorite,
+              configAlias: profile?.configAlias || "",
+              source: profile?.source || "manual"
             });
             await onSaved();
           } catch (reason) {
@@ -9514,7 +9571,7 @@ ${h2.join(`
             setBusy(false);
           }
         };
-        return /* @__PURE__ */ React.createElement(Modal, { title: profile ? `编辑连接 · ${profile.name}` : "新建 SSH 连接", wide: true, onClose, footer: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: busy, onClick: onClose }, "取消"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", disabled: busy, onClick: save }, busy ? "保存中…" : "保存连接")) }, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-form" }, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-form-grid" }, /* @__PURE__ */ React.createElement("label", null, "连接名称", /* @__PURE__ */ React.createElement("input", { autoFocus: true, ...field("name"), placeholder: "生产服务器" })), /* @__PURE__ */ React.createElement("label", null, "端口", /* @__PURE__ */ React.createElement("input", { ...field("port"), type: "number", min: "1", max: "65535" })), /* @__PURE__ */ React.createElement("label", { className: "wide" }, "主机地址", /* @__PURE__ */ React.createElement("input", { ...field("host"), placeholder: "server.example.com 或 192.168.1.10" })), /* @__PURE__ */ React.createElement("label", null, "分组", /* @__PURE__ */ React.createElement("input", { ...field("group"), placeholder: "例如：生产环境" })), /* @__PURE__ */ React.createElement("label", { className: "lbs-ssh-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: form.favorite, onChange: (event) => setForm((current) => ({ ...current, favorite: event.target.checked })) }), "收藏连接")), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-form-grid" }, /* @__PURE__ */ React.createElement("label", null, "登录用户名", /* @__PURE__ */ React.createElement("input", { ...field("username"), placeholder: "root" })), /* @__PURE__ */ React.createElement("label", null, "凭据来源", /* @__PURE__ */ React.createElement("select", { ...field("credentialId") }, /* @__PURE__ */ React.createElement("option", { value: "new" }, "新建凭据"), credentials.map((item) => /* @__PURE__ */ React.createElement("option", { key: item.id, value: item.id }, item.name)))), form.credentialId === "new" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, "凭据名称", /* @__PURE__ */ React.createElement("input", { ...field("credentialName"), placeholder: "可选" })), /* @__PURE__ */ React.createElement("label", null, "认证方式", /* @__PURE__ */ React.createElement("select", { ...field("type") }, /* @__PURE__ */ React.createElement("option", { value: "password" }, "密码"), /* @__PURE__ */ React.createElement("option", { value: "privateKey" }, "私钥"))), form.type === "password" ? /* @__PURE__ */ React.createElement("label", { className: "wide" }, "密码", /* @__PURE__ */ React.createElement("input", { ...field("password"), type: "password", autoComplete: "new-password" })) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "wide" }, "私钥", /* @__PURE__ */ React.createElement("textarea", { ...field("privateKey"), spellCheck: "false", placeholder: "-----BEGIN OPENSSH PRIVATE KEY-----" })), /* @__PURE__ */ React.createElement("label", null, "私钥口令", /* @__PURE__ */ React.createElement("input", { ...field("passphrase"), type: "password" })))) : /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help wide" }, "此连接会复用所选凭据；用户名仍按当前连接单独保存。")), profile?.fingerprint ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help" }, "已信任的主机指纹"), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-fingerprint" }, profile.fingerprint), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => onForgetHostKey(profile) }, "忘记指纹")) : null, /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help" }, "密码和私钥通过 Electron 系统安全存储加密保存；首次连接仍需核对服务器指纹。"), error ? /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-form-error", role: "alert" }, error) : null));
+        return /* @__PURE__ */ React.createElement(Modal, { title: profile ? `编辑连接 · ${profile.name}` : "新建 SSH 连接", wide: true, onClose, footer: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: busy, onClick: onClose }, "取消"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", disabled: busy, onClick: save }, busy ? "保存中…" : "保存连接")) }, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-form" }, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-form-grid" }, /* @__PURE__ */ React.createElement("label", null, "连接名称", /* @__PURE__ */ React.createElement("input", { autoFocus: true, ...field("name"), placeholder: "生产服务器" })), /* @__PURE__ */ React.createElement("label", null, "端口", /* @__PURE__ */ React.createElement("input", { ...field("port"), type: "number", min: "1", max: "65535" })), /* @__PURE__ */ React.createElement("label", { className: "wide" }, "主机地址", /* @__PURE__ */ React.createElement("input", { ...field("host"), placeholder: "server.example.com 或 192.168.1.10" })), /* @__PURE__ */ React.createElement("label", null, "分组", /* @__PURE__ */ React.createElement("input", { ...field("group"), placeholder: "例如：生产环境" })), /* @__PURE__ */ React.createElement("label", { className: "lbs-ssh-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: form.favorite, onChange: (event) => setForm((current) => ({ ...current, favorite: event.target.checked })) }), "收藏连接")), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-form-grid" }, /* @__PURE__ */ React.createElement("label", null, "登录用户名", /* @__PURE__ */ React.createElement("input", { ...field("username"), placeholder: "root" })), /* @__PURE__ */ React.createElement("label", null, "认证来源", /* @__PURE__ */ React.createElement("select", { ...field("authMode") }, /* @__PURE__ */ React.createElement("option", { value: "credential" }, "应用安全凭据"), /* @__PURE__ */ React.createElement("option", { value: "agent" }, "系统 ssh-agent"), /* @__PURE__ */ React.createElement("option", { value: "identityFile" }, "私钥文件路径"))), form.authMode === "credential" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, "凭据来源", /* @__PURE__ */ React.createElement("select", { ...field("credentialId") }, /* @__PURE__ */ React.createElement("option", { value: "new" }, "新建凭据"), credentials.map((item) => /* @__PURE__ */ React.createElement("option", { key: item.id, value: item.id }, item.name)))), form.credentialId === "new" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", null, "凭据名称", /* @__PURE__ */ React.createElement("input", { ...field("credentialName"), placeholder: "可选" })), /* @__PURE__ */ React.createElement("label", null, "凭据类型", /* @__PURE__ */ React.createElement("select", { ...field("type") }, /* @__PURE__ */ React.createElement("option", { value: "password" }, "密码"), /* @__PURE__ */ React.createElement("option", { value: "privateKey" }, "私钥内容"))), form.type === "password" ? /* @__PURE__ */ React.createElement("label", { className: "wide" }, "密码", /* @__PURE__ */ React.createElement("input", { ...field("password"), type: "password", autoComplete: "new-password" })) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "wide" }, "私钥", /* @__PURE__ */ React.createElement("textarea", { ...field("privateKey"), spellCheck: "false", placeholder: "-----BEGIN OPENSSH PRIVATE KEY-----" })), /* @__PURE__ */ React.createElement("label", null, "私钥口令", /* @__PURE__ */ React.createElement("input", { ...field("passphrase"), type: "password" })))) : /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help" }, "复用已加密保存的凭据。")) : null, form.authMode === "agent" ? /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help wide" }, "使用系统 SSH Agent，不会向应用或 Agent 工具暴露私钥。Windows 可使用 Pageant，macOS/Linux 使用 SSH_AUTH_SOCK。") : null, form.authMode === "identityFile" ? /* @__PURE__ */ React.createElement("label", { className: "wide" }, "私钥文件路径", /* @__PURE__ */ React.createElement("input", { ...field("identityFile"), placeholder: "~/.ssh/id_ed25519", spellCheck: "false" })) : null, /* @__PURE__ */ React.createElement("label", { className: "wide" }, "跳板机（可选）", /* @__PURE__ */ React.createElement("input", { ...field("proxyJump"), placeholder: "已保存连接名称、SSH Config 别名，或 user@host:22", spellCheck: "false" }))), profile?.fingerprint ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help" }, "已信任的主机指纹"), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-fingerprint" }, profile.fingerprint), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => onForgetHostKey(profile) }, "忘记指纹")) : null, /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help" }, "支持系统 Agent、私钥文件和多级连接；应用安全凭据通过 Electron safeStorage 加密。首次连接仍需人工核对服务器指纹。"), error ? /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-form-error", role: "alert" }, error) : null));
       }
       function CredentialManager({ credentials, profiles, encryptionAvailable, onClose, onChanged }) {
         const [form, setForm] = useState({ name: "", type: "password", password: "", privateKey: "", passphrase: "" });
@@ -9573,13 +9630,156 @@ ${h2.join(`
           onClose();
         } }, "信任并连接")) }, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-form" }, /* @__PURE__ */ React.createElement("p", null, "这是首次连接该服务器。请通过可信渠道核对指纹，确认无误后再继续。"), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-fingerprint" }, challenge.fingerprint), /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help" }, challenge.profile.username, "@", challenge.profile.host, ":", challenge.profile.port)));
       }
-      function SshSurface({ session, active, onState, onError, onChallenge }) {
+      function remoteJoin(directory, name) {
+        const root = directory === "/" ? "" : String(directory || ".").replace(/\/+$/u, "");
+        return `${root}/${String(name).replace(/^\/+/, "")}`;
+      }
+      function remoteParent(directory) {
+        const value = String(directory || ".").replace(/\/+$/u, "") || "/";
+        if (value === "/" || value === ".") return value;
+        const index = value.lastIndexOf("/");
+        if (index < 0) return ".";
+        return index === 0 ? "/" : value.slice(0, index);
+      }
+      function formatSize(value) {
+        const size = Number(value) || 0;
+        if (size < 1024) return `${size} B`;
+        if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+        return `${(size / 1024 / 1024).toFixed(1)} MB`;
+      }
+      function SftpPanel({ session, onClose }) {
+        const connectionId = session.connectionId;
+        const [cwd, setCwd] = useState(".");
+        const [pathInput, setPathInput] = useState(".");
+        const [entries, setEntries] = useState([]);
+        const [editor, setEditor] = useState(null);
+        const [busy, setBusy] = useState(false);
+        const [error, setError] = useState("");
+        const load = useCallback(async (target) => {
+          setBusy(true);
+          setError("");
+          try {
+            const value = await window.laobosDesktop.ssh.sftp({ id: connectionId, action: "list", path: target });
+            const sorted = (value.entries || []).filter((entry) => ![".", ".."].includes(entry.name)).sort((left, right) => {
+              if (left.type !== right.type) return left.type === "directory" ? -1 : 1;
+              return left.name.localeCompare(right.name, "zh-CN");
+            });
+            setCwd(value.path);
+            setPathInput(value.path);
+            setEntries(sorted);
+            setEditor(null);
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+          } finally {
+            setBusy(false);
+          }
+        }, [connectionId]);
+        useEffect(() => {
+          void load(".");
+        }, [load]);
+        const openEntry = async (entry) => {
+          const target = remoteJoin(cwd, entry.name);
+          if (entry.type === "directory") {
+            await load(target);
+            return;
+          }
+          setBusy(true);
+          setError("");
+          try {
+            const value = await window.laobosDesktop.ssh.sftp({ id: connectionId, action: "read", path: target });
+            setEditor({ path: target, content: value.content });
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+          } finally {
+            setBusy(false);
+          }
+        };
+        const saveEditor = async () => {
+          if (!editor) return;
+          setBusy(true);
+          setError("");
+          try {
+            await window.laobosDesktop.ssh.sftp({ id: connectionId, action: "write", path: editor.path, content: editor.content });
+            await load(cwd);
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+            setBusy(false);
+          }
+        };
+        const createDirectory = async () => {
+          const name = window.prompt("新目录名称");
+          if (!name?.trim()) return;
+          setBusy(true);
+          setError("");
+          try {
+            await window.laobosDesktop.ssh.sftp({ id: connectionId, action: "mkdir", path: remoteJoin(cwd, name.trim()) });
+            await load(cwd);
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+            setBusy(false);
+          }
+        };
+        const renameEntry = async (entry) => {
+          const name = window.prompt("重命名为", entry.name);
+          if (!name?.trim() || name.trim() === entry.name) return;
+          setBusy(true);
+          setError("");
+          try {
+            await window.laobosDesktop.ssh.sftp({ id: connectionId, action: "rename", path: remoteJoin(cwd, entry.name), destination: remoteJoin(cwd, name.trim()) });
+            await load(cwd);
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+            setBusy(false);
+          }
+        };
+        const removeEntry = async (entry) => {
+          if (!window.confirm(`确定删除远程${entry.type === "directory" ? "目录" : "文件"}“${entry.name}”？${entry.type === "directory" ? "目录必须为空。" : ""}`)) return;
+          setBusy(true);
+          setError("");
+          try {
+            await window.laobosDesktop.ssh.sftp({ id: connectionId, action: "remove", path: remoteJoin(cwd, entry.name), resourceType: entry.type === "directory" ? "directory" : "file" });
+            await load(cwd);
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+            setBusy(false);
+          }
+        };
+        const upload = async () => {
+          setBusy(true);
+          setError("");
+          try {
+            const value = await window.laobosDesktop.ssh.upload({ id: connectionId, remoteDirectory: cwd });
+            if (!value.canceled) await load(cwd);
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+          } finally {
+            setBusy(false);
+          }
+        };
+        const download = async (entry) => {
+          setBusy(true);
+          setError("");
+          try {
+            await window.laobosDesktop.ssh.download({ id: connectionId, remotePath: remoteJoin(cwd, entry.name) });
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+          } finally {
+            setBusy(false);
+          }
+        };
+        return /* @__PURE__ */ React.createElement("aside", { className: "lbs-ssh-sftp", "aria-label": "SFTP 文件管理" }, /* @__PURE__ */ React.createElement("header", { className: "lbs-ssh-sftp-head" }, /* @__PURE__ */ React.createElement("strong", null, "SFTP"), /* @__PURE__ */ React.createElement("span", null, session.profile.name), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: busy, onClick: upload }, "上传"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: busy, onClick: createDirectory }, "新建目录"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", "aria-label": "关闭 SFTP", onClick: onClose }, "×")), /* @__PURE__ */ React.createElement("form", { className: "lbs-ssh-sftp-path", onSubmit: (event) => {
+          event.preventDefault();
+          void load(pathInput);
+        } }, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", type: "button", disabled: busy || ["/", "."].includes(cwd), onClick: () => void load(remoteParent(cwd)) }, "↑"), /* @__PURE__ */ React.createElement("input", { "aria-label": "远程路径", value: pathInput, onChange: (event) => setPathInput(event.target.value) }), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: busy, type: "submit" }, "前往"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", type: "button", disabled: busy, title: "刷新", onClick: () => void load(cwd) }, "↻")), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-sftp-body" }, editor ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-sftp-editor" }, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("strong", null, editor.path), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: busy, onClick: saveEditor }, "保存"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => setEditor(null) }, "返回")), /* @__PURE__ */ React.createElement("textarea", { spellCheck: "false", value: editor.content, onChange: (event) => setEditor((current) => ({ ...current, content: event.target.value })) })) : /* @__PURE__ */ React.createElement(React.Fragment, null, entries.map((entry) => /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-sftp-row", key: entry.name }, /* @__PURE__ */ React.createElement("span", null, entry.type === "directory" ? "▸" : "·"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-sftp-name", title: entry.name, onDoubleClick: () => void openEntry(entry), onClick: () => entry.type === "directory" && void openEntry(entry) }, entry.name), /* @__PURE__ */ React.createElement("span", { className: "lbs-ssh-sftp-size" }, entry.type === "directory" ? "目录" : formatSize(entry.size)), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", title: "重命名", "aria-label": `重命名 ${entry.name}`, disabled: busy, onClick: () => void renameEntry(entry) }, "✎"), entry.type === "directory" ? /* @__PURE__ */ React.createElement("span", null) : /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", title: "下载", "aria-label": `下载 ${entry.name}`, disabled: busy, onClick: () => void download(entry) }, "↓"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", title: "删除", "aria-label": `删除 ${entry.name}`, disabled: busy, onClick: () => void removeEntry(entry) }, "×"))), !entries.length && !busy ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-empty-list" }, "远程目录为空") : null), busy ? /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-help" }, "正在处理远程文件…") : null, error ? /* @__PURE__ */ React.createElement("p", { className: "lbs-ssh-form-error", role: "alert" }, error) : null));
+      }
+      function SshSurface({ session, active, onState, onError, onChallenge, onConnection }) {
         const host = useRef(null);
         const terminalRef = useRef(null);
         const activeRef = useRef(active);
         useEffect(() => {
           activeRef.current = active;
           if (active) terminalRef.current?.focus();
+          else terminalRef.current?.blur();
         }, [active]);
         useEffect(() => {
           if (!host.current || !window.laobosDesktop?.capabilities?.ssh) {
@@ -9588,11 +9788,12 @@ ${h2.join(`
           }
           let connectionId = "";
           let disposed = false;
-          const terminal = new Dl({ cursorBlink: true, fontSize: 13, lineHeight: 1.2, scrollback: 1e4, theme: { background: "#101419", foreground: "#e8edf2", cursor: "#d8e6f3" } });
+          const terminal = new Dl({ cursorBlink: true, fontSize: 13, lineHeight: 1.2, scrollback: 1e4, theme: terminalTheme(host.current) });
           terminalRef.current = terminal;
           const fit = new o();
           terminal.loadAddon(fit);
           terminal.open(host.current);
+          const stopThemeSync = syncTerminalTheme(terminal, host.current);
           const fitTerminal = () => {
             try {
               fit.fit();
@@ -9606,6 +9807,8 @@ ${h2.join(`
           });
           const offExit = window.laobosDesktop.ssh.onExit((event) => {
             if (event.id === connectionId) {
+              connectionId = "";
+              onConnection(session.id, "");
               terminal.write("\r\n[SSH 连接已关闭]\r\n");
               onState(session.id, "disconnected", "已断开");
             }
@@ -9624,6 +9827,7 @@ ${h2.join(`
                 return;
               }
               connectionId = value.id;
+              onConnection(session.id, value.id);
               onState(session.id, "connected", `${value.profile.username}@${value.profile.host}`);
               if (activeRef.current) terminal.focus();
             } catch (reason) {
@@ -9642,6 +9846,8 @@ ${h2.join(`
           return () => {
             disposed = true;
             terminalRef.current = null;
+            onConnection(session.id, "");
+            stopThemeSync();
             resize.disconnect();
             input.dispose();
             offData();
@@ -9649,7 +9855,7 @@ ${h2.join(`
             terminal.dispose();
             if (connectionId) void window.laobosDesktop.ssh.disconnect(connectionId);
           };
-        }, [onChallenge, onError, onState, session.generation, session.id, session.profile]);
+        }, [onChallenge, onConnection, onError, onState, session.generation, session.id, session.profile]);
         return /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-host", ref: host });
       }
       let sessionSequence = 0;
@@ -9668,6 +9874,8 @@ ${h2.join(`
         const [deleteTarget, setDeleteTarget] = useState(null);
         const [challenge, setChallenge] = useState(null);
         const [error, setError] = useState("");
+        const [notice, setNotice] = useState("");
+        const [sftpOpen, setSftpOpen] = useState(false);
         const activeSession = useMemo(() => sessions.find((item) => item.id === activeId) || null, [sessions, activeId]);
         const filtered = useMemo(() => profiles.filter((profile) => !query.trim() || `${profile.name} ${profile.host} ${profile.group || ""}`.toLowerCase().includes(query.trim().toLowerCase())).sort((left, right) => Number(right.favorite) - Number(left.favorite) || left.name.localeCompare(right.name, "zh-CN")), [profiles, query]);
         const groups = useMemo(() => {
@@ -9695,9 +9903,10 @@ ${h2.join(`
           }
         }, [refresh]);
         const updateSession = useCallback((id, status, message) => setSessions((items) => items.map((item) => item.id === id ? { ...item, status, message, error: status === "error" ? message : "" } : item)), []);
+        const updateConnection = useCallback((id, connectionId) => setSessions((items) => items.map((item) => item.id === id ? { ...item, connectionId } : item)), []);
         const sessionError = useCallback((id, message) => updateSession(id, "error", message), [updateSession]);
         const connect = (profile) => {
-          const session = { id: `ssh-session-${Date.now().toString(36)}-${++sessionSequence}`, profile, generation: 0, status: "connecting", message: "正在连接…", error: "" };
+          const session = { id: `ssh-session-${Date.now().toString(36)}-${++sessionSequence}`, profile, generation: 0, connectionId: "", status: "connecting", message: "正在连接…", error: "" };
           setSessions((items) => [...items, session]);
           setActiveId(session.id);
           setSelected(profile.id);
@@ -9713,8 +9922,6 @@ ${h2.join(`
           const show = (event) => {
             if (event.detail?.tool === "close") {
               setOpen(false);
-              setSessions([]);
-              setActiveId("");
               return;
             }
             if (event.detail?.tool !== "ssh") return;
@@ -9727,11 +9934,13 @@ ${h2.join(`
         useEffect(() => {
           if (open) window.dispatchEvent(new CustomEvent("laobos:desktop-tool-opened", { detail: { tool: "ssh" } }));
         }, [open]);
-        if (!open) return null;
+        useEffect(() => {
+          if (!notice) return void 0;
+          const timer = window.setTimeout(() => setNotice(""), 4500);
+          return () => window.clearTimeout(timer);
+        }, [notice]);
         const close = () => {
           setOpen(false);
-          setSessions([]);
-          setActiveId("");
           window.dispatchEvent(new CustomEvent("laobos:desktop-tool-closed", { detail: { tool: "ssh" } }));
         };
         const saveFinished = async () => {
@@ -9761,19 +9970,29 @@ ${h2.join(`
             setError(reason instanceof Error ? reason.message : String(reason));
           }
         };
-        return /* @__PURE__ */ React.createElement("section", { className: "lbs-ssh-panel", role: "dialog", "aria-label": "SSH" }, /* @__PURE__ */ React.createElement("header", { className: "lbs-ssh-toolbar" }, /* @__PURE__ */ React.createElement("strong", null, "SSH"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: () => {
+        const importConfig = async () => {
+          try {
+            setError("");
+            const value = await window.laobosDesktop.ssh.importConfig();
+            await refresh();
+            setNotice(value.imported ? `已从 ${value.configPath} 导入或更新 ${value.imported} 个连接${value.skipped ? `，跳过 ${value.skipped} 个不完整配置` : ""}。` : `${value.configPath} 中没有可导入的完整主机配置。`);
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : String(reason));
+          }
+        };
+        return /* @__PURE__ */ React.createElement("section", { className: "lbs-ssh-panel", "data-open": open, role: "dialog", "aria-label": "SSH", "aria-hidden": !open }, /* @__PURE__ */ React.createElement("header", { className: "lbs-ssh-toolbar" }, /* @__PURE__ */ React.createElement("strong", null, "SSH"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: () => {
           setEditingProfile(null);
           setEditorOpen(true);
-        } }, "＋ 新建连接"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => setCredentialsOpen(true) }, "凭据管理"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", title: "刷新", onClick: safeRefresh }, "↻"), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-toolbar-spacer" }), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: !activeSession, onClick: () => activeSession && setSessions((items) => items.map((item) => item.id === activeSession.id ? { ...item, generation: item.generation + 1, status: "connecting", message: "正在重新连接…", error: "" } : item)) }, "重新连接"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", "aria-label": "关闭 SSH 页面", onClick: close }, "×")), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-layout" }, /* @__PURE__ */ React.createElement("aside", { className: "lbs-ssh-sidebar" }, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-search" }, /* @__PURE__ */ React.createElement("input", { value: query, onChange: (event) => setQuery(event.target.value), "aria-label": "搜索 SSH 服务器", placeholder: "搜索连接、主机或分组" })), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-groups" }, groups.map(([group, items]) => /* @__PURE__ */ React.createElement("section", { className: "lbs-ssh-group", key: group }, /* @__PURE__ */ React.createElement("h3", null, group, /* @__PURE__ */ React.createElement("span", null, items.length)), items.map((profile) => /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-row", "data-active": selected === profile.id, key: profile.id }, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-row-main", onClick: () => setSelected(profile.id), onDoubleClick: () => connect(profile) }, /* @__PURE__ */ React.createElement("strong", null, profile.favorite ? "★ " : "", profile.name), /* @__PURE__ */ React.createElement("small", null, profile.username, "@", profile.host, ":", profile.port)), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-row-action", title: "连接", "aria-label": `连接 ${profile.name}`, onClick: () => connect(profile) }, "▶"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-row-action", title: "编辑", "aria-label": `编辑 ${profile.name}`, onClick: () => {
+        } }, "＋ 新建连接"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: importConfig }, "导入 SSH Config"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => setCredentialsOpen(true) }, "凭据管理"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", title: "刷新", onClick: safeRefresh }, "↻"), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-toolbar-spacer" }), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: !activeSession?.connectionId || activeSession.status !== "connected", onClick: () => setSftpOpen((current) => !current) }, sftpOpen ? "关闭 SFTP" : "SFTP 文件"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", disabled: !activeSession, onClick: () => activeSession && setSessions((items) => items.map((item) => item.id === activeSession.id ? { ...item, generation: item.generation + 1, connectionId: "", status: "connecting", message: "正在重新连接…", error: "" } : item)) }, "重新连接"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-icon", "aria-label": "关闭 SSH 页面", onClick: close }, "×")), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-layout" }, /* @__PURE__ */ React.createElement("aside", { className: "lbs-ssh-sidebar" }, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-search" }, /* @__PURE__ */ React.createElement("input", { value: query, onChange: (event) => setQuery(event.target.value), "aria-label": "搜索 SSH 服务器", placeholder: "搜索连接、主机或分组" })), /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-groups" }, groups.map(([group, items]) => /* @__PURE__ */ React.createElement("section", { className: "lbs-ssh-group", key: group }, /* @__PURE__ */ React.createElement("h3", null, group, /* @__PURE__ */ React.createElement("span", null, items.length)), items.map((profile) => /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-row", "data-active": selected === profile.id, key: profile.id }, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-row-main", onClick: () => setSelected(profile.id), onDoubleClick: () => connect(profile) }, /* @__PURE__ */ React.createElement("strong", null, profile.favorite ? "★ " : "", profile.name), /* @__PURE__ */ React.createElement("small", null, profile.username, "@", profile.host, ":", profile.port)), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-row-action", title: "连接", "aria-label": `连接 ${profile.name}`, onClick: () => connect(profile) }, "▶"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-row-action", title: "编辑", "aria-label": `编辑 ${profile.name}`, onClick: () => {
           setEditingProfile(profile);
           setEditorOpen(true);
         } }, "✎"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-row-action danger", title: "删除", "aria-label": `删除 ${profile.name}`, onClick: () => setDeleteTarget(profile) }, "×"))))), !filtered.length ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-empty-list" }, /* @__PURE__ */ React.createElement("span", null, profiles.length ? "没有匹配的连接" : "尚未配置 SSH 连接"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => {
           setEditingProfile(null);
           setEditorOpen(true);
-        } }, "添加连接")) : null)), /* @__PURE__ */ React.createElement("main", { className: "lbs-ssh-workspace" }, sessions.length ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-tabs", role: "tablist", "aria-label": "SSH 终端会话" }, sessions.map((session) => /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-tab", "data-active": activeId === session.id, key: session.id, role: "tab", "aria-selected": activeId === session.id }, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-tab-main", onClick: () => setActiveId(session.id) }, /* @__PURE__ */ React.createElement("span", { className: "lbs-ssh-dot", "data-state": session.status }), /* @__PURE__ */ React.createElement("span", null, session.profile.name)), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-tab-close", "aria-label": `关闭 ${session.profile.name}`, onClick: () => closeSession(session.id) }, "×")))) : null, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-stage" }, !sessions.length ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-empty" }, /* @__PURE__ */ React.createElement("strong", null, "选择服务器并建立连接"), /* @__PURE__ */ React.createElement("p", null, "连接配置、登录凭据和服务器指纹分别管理；密码和私钥会使用系统安全存储加密。"), selected ? /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: () => connect(profiles.find((item) => item.id === selected)) }, "连接所选服务器") : /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: () => setEditorOpen(true) }, "新建连接")) : null, sessions.map((session) => /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-surface", "data-active": activeId === session.id, key: `${session.id}:${session.generation}` }, /* @__PURE__ */ React.createElement(SshSurface, { session, active: activeId === session.id, onState: updateSession, onError: sessionError, onChallenge: setChallenge }))), activeSession?.error ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-error", role: "alert" }, activeSession.error) : null))), /* @__PURE__ */ React.createElement("footer", { className: "lbs-ssh-status" }, /* @__PURE__ */ React.createElement("span", null, sessions.filter((item) => item.status === "connected").length, " 个连接"), /* @__PURE__ */ React.createElement("span", null, profiles.length, " 台服务器 · ", credentials.length, " 份凭据"), /* @__PURE__ */ React.createElement("span", null, activeSession?.message || "未连接")), editorOpen ? /* @__PURE__ */ React.createElement(ProfileEditor, { key: editingProfile?.id || "new", profile: editingProfile, credentials, encryptionAvailable, onClose: () => {
+        } }, "添加连接")) : null)), /* @__PURE__ */ React.createElement("main", { className: "lbs-ssh-workspace", "data-sftp": sftpOpen && Boolean(activeSession?.connectionId) }, sessions.length ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-tabs", role: "tablist", "aria-label": "SSH 终端会话" }, sessions.map((session) => /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-tab", "data-active": activeId === session.id, key: session.id, role: "tab", "aria-selected": activeId === session.id }, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-tab-main", onClick: () => setActiveId(session.id) }, /* @__PURE__ */ React.createElement("span", { className: "lbs-ssh-dot", "data-state": session.status }), /* @__PURE__ */ React.createElement("span", null, session.profile.name)), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-tab-close", "aria-label": `关闭 ${session.profile.name}`, onClick: () => closeSession(session.id) }, "×")))) : null, /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-stage" }, !sessions.length ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-empty" }, /* @__PURE__ */ React.createElement("strong", null, "选择服务器并建立连接"), /* @__PURE__ */ React.createElement("p", null, "连接配置、登录凭据和服务器指纹分别管理；密码和私钥会使用系统安全存储加密。"), selected ? /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: () => connect(profiles.find((item) => item.id === selected)) }, "连接所选服务器") : /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: () => setEditorOpen(true) }, "新建连接")) : null, sessions.map((session) => /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-surface", "data-active": open && activeId === session.id, key: `${session.id}:${session.generation}` }, /* @__PURE__ */ React.createElement(SshSurface, { session, active: open && activeId === session.id, onState: updateSession, onError: sessionError, onChallenge: setChallenge, onConnection: updateConnection }))), activeSession?.error ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-error", role: "alert" }, activeSession.error) : null), sftpOpen && activeSession?.connectionId ? /* @__PURE__ */ React.createElement(SftpPanel, { key: activeSession.connectionId, session: activeSession, onClose: () => setSftpOpen(false) }) : null)), /* @__PURE__ */ React.createElement("footer", { className: "lbs-ssh-status" }, /* @__PURE__ */ React.createElement("span", null, sessions.filter((item) => item.status === "connected").length, " 个连接"), /* @__PURE__ */ React.createElement("span", null, profiles.length, " 台服务器 · ", credentials.length, " 份凭据"), /* @__PURE__ */ React.createElement("span", null, activeSession?.message || "未连接")), editorOpen ? /* @__PURE__ */ React.createElement(ProfileEditor, { key: editingProfile?.id || "new", profile: editingProfile, credentials, encryptionAvailable, onClose: () => {
           setEditorOpen(false);
           setEditingProfile(null);
-        }, onSaved: saveFinished, onForgetHostKey: forgetHostKey }) : null, credentialsOpen ? /* @__PURE__ */ React.createElement(CredentialManager, { credentials, profiles, encryptionAvailable, onClose: () => setCredentialsOpen(false), onChanged: safeRefresh }) : null, deleteTarget ? /* @__PURE__ */ React.createElement(Modal, { title: "删除 SSH 连接", onClose: () => setDeleteTarget(null), footer: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => setDeleteTarget(null) }, "取消"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: removeProfile }, "删除连接")) }, /* @__PURE__ */ React.createElement("p", null, "确定删除“", deleteTarget.name, "”？相关活动终端会先断开，保存的项目文件不会受到影响。")) : null, /* @__PURE__ */ React.createElement(HostKeyDialog, { challenge, onClose: () => setChallenge(null) }), error ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-global-error", role: "alert" }, error) : null);
+        }, onSaved: saveFinished, onForgetHostKey: forgetHostKey }) : null, credentialsOpen ? /* @__PURE__ */ React.createElement(CredentialManager, { credentials, profiles, encryptionAvailable, onClose: () => setCredentialsOpen(false), onChanged: safeRefresh }) : null, deleteTarget ? /* @__PURE__ */ React.createElement(Modal, { title: "删除 SSH 连接", onClose: () => setDeleteTarget(null), footer: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button", onClick: () => setDeleteTarget(null) }, "取消"), /* @__PURE__ */ React.createElement("button", { className: "lbs-ssh-button primary", onClick: removeProfile }, "删除连接")) }, /* @__PURE__ */ React.createElement("p", null, "确定删除“", deleteTarget.name, "”？相关活动终端会先断开，保存的项目文件不会受到影响。")) : null, /* @__PURE__ */ React.createElement(HostKeyDialog, { challenge, onClose: () => setChallenge(null) }), notice ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-global-notice", role: "status" }, notice) : null, error ? /* @__PURE__ */ React.createElement("div", { className: "lbs-ssh-global-error", role: "alert" }, error) : null);
       }
       const inject = ["slots"];
       function apply(ctx) {

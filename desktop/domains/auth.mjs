@@ -12,10 +12,17 @@ export const DSH_ACCOUNT_CREDENTIAL_REF = "BOTCF_NEWAPI_KEY";
 export const DSH_TOKEN_ROUTE_PREFIX = "botcf-token-";
 export const DSH_OPENAI_ROUTE_SUFFIX = "-openai";
 export const DSH_TOKEN_CREDENTIAL_PREFIX = "BOTCF_NEWAPI_TOKEN_";
+export const DEFAULT_MANAGED_NEWAPI_TOKEN_NAME = "BOTCF 客户端专属";
+export const DEFAULT_MANAGED_NEWAPI_GROUP = "codex-pro";
+export const DEFAULT_MANAGED_NEWAPI_GROUP_LABEL = "🚀codex-pro";
 
 const NEWAPI_TIMEOUT_MS = 8_000;
+const NEWAPI_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const AUTH_VERIFY_INTERVAL_MS = 3 * 60_000;
+const AUTH_VERIFY_FAILURE_LIMIT = 3;
 const DSH_TIMEOUT_MS = 10_000;
 const DSH_SETTINGS_NAMESPACE = "llm-pi-ai";
+export const BOTCF_STANDARD_CONTEXT_WINDOW = 200_000;
 
 export class NewApiError extends Error {
   constructor(message, reason = "unknown", retryable = false) {
@@ -95,7 +102,11 @@ function responseError(response, fallback) {
 async function jsonRequest(
   url,
   init,
-  { fetchImpl = fetch, timeoutMs = NEWAPI_TIMEOUT_MS } = {},
+  {
+    fetchImpl = fetch,
+    timeoutMs = NEWAPI_TIMEOUT_MS,
+    maxResponseBytes = NEWAPI_MAX_RESPONSE_BYTES,
+  } = {},
 ) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -105,7 +116,15 @@ async function jsonRequest(
       redirect: "error",
       signal: controller.signal,
     });
-    const responseText = await response.text();
+    const declaredLength = Number(response.headers?.get?.("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maxResponseBytes) {
+      throw new NewApiError("BOTCF 响应数据过大，请稍后重试", "network", true);
+    }
+    const responseBuffer = Buffer.from(await response.arrayBuffer());
+    if (responseBuffer.byteLength > maxResponseBytes) {
+      throw new NewApiError("BOTCF 响应数据过大，请稍后重试", "network", true);
+    }
+    const responseText = responseBuffer.toString("utf8");
     let body = null;
     if (responseText) {
       try {
@@ -263,6 +282,44 @@ function publicToken(value) {
   });
 }
 
+export function isManagedNewApiToken(value) {
+  return text(record(value)?.name, value) === DEFAULT_MANAGED_NEWAPI_TOKEN_NAME;
+}
+
+function managedGroupAnchor(value) {
+  return text(value)
+    .replace(/^🚀/u, "")
+    .trim()
+    .toLocaleLowerCase("en-US");
+}
+
+export function managedNewApiTokenSpecs(groups) {
+  const source = record(groups) || {};
+  const defaultAnchor = managedGroupAnchor(DEFAULT_MANAGED_NEWAPI_GROUP_LABEL);
+  const defaultGroup = Object.entries(source).find(([group, metadata]) =>
+    [group, text(record(metadata)?.desc, metadata)]
+      .some((value) => managedGroupAnchor(value) === defaultAnchor),
+  )?.[0] || DEFAULT_MANAGED_NEWAPI_GROUP;
+  return Object.freeze([Object.freeze({
+    name: DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
+    group: defaultGroup,
+  })]);
+}
+
+function legacyManagedNewApiTokens(tokens, groups) {
+  const source = record(groups) || {};
+  const legacySpecs = Object.entries(source).flatMap(([group, metadata]) => {
+    const values = [group, text(record(metadata)?.desc, metadata)];
+    const name = values.find((value) => text(value).startsWith("🚀"));
+    return name ? [{ name, group }] : [];
+  });
+  return Object.freeze(tokens.filter((token) =>
+    !isManagedNewApiToken(token) && legacySpecs.some(
+      (spec) => token.name === spec.name && token.group === spec.group,
+    ),
+  ));
+}
+
 function tokenInput(value) {
   const source = record(value);
   const name = text(source?.name);
@@ -332,10 +389,16 @@ export async function listNewApiTokens(baseUrl, session, options = {}) {
   );
 }
 
-export function selectNewApiToken(tokens, selectedTokenId = 0) {
+export function selectNewApiToken(
+  tokens,
+  selectedTokenId = 0,
+  { fallbackName = "" } = {},
+) {
   const enabled = tokens.filter((token) => token.status === 1);
   const saved = enabled.find((token) => token.id === selectedTokenId);
   if (saved) return saved;
+  const fallback = enabled.find((token) => token.name === fallbackName);
+  if (fallback) return fallback;
   return enabled.reduce(
     (latest, token) => (!latest || token.id > latest.id ? token : latest),
     null,
@@ -391,10 +454,101 @@ export async function getNewApiAccountUsage(baseUrl, session, options = {}) {
 
 export async function createNewApiToken(baseUrl, session, input, options = {}) {
   const body = tokenInput(input);
+  const group = text(record(input)?.group);
   await sessionRequest(baseUrl, session, "/api/token/", {
     method: "POST",
-    body: JSON.stringify({ ...body, group: "", cross_group_retry: false }),
+    body: JSON.stringify({ ...body, group, cross_group_retry: false }),
   }, options);
+}
+
+async function repairManagedNewApiToken(baseUrl, session, token, spec, options = {}) {
+  const body = tokenInput({
+    name: spec.name,
+    remainQuota: 0,
+    unlimitedQuota: true,
+    expiredTime: -1,
+    modelLimitsEnabled: false,
+    modelLimits: "",
+    allowIps: "",
+  });
+  await sessionRequest(baseUrl, session, "/api/token/", {
+    method: "PUT",
+    body: JSON.stringify({
+      id: integer(token?.id),
+      status: 1,
+      ...body,
+      group: spec.group,
+      cross_group_retry: false,
+    }),
+  }, options);
+}
+
+export async function ensureManagedNewApiTokens(
+  baseUrl,
+  session,
+  options = {},
+) {
+  let items = await listNewApiTokenItems(baseUrl, session, options);
+  const groups = await sessionRequest(
+    baseUrl,
+    session,
+    "/api/user/self/groups",
+    {},
+    options,
+  ).then((value) => record(value) || {}).catch(() => ({}));
+  const specs = managedNewApiTokenSpecs(groups);
+  let changed = false;
+  for (const spec of specs) {
+    const existing = items.find((item) => text(item?.name) === spec.name);
+    if (!existing) {
+      const input = {
+        name: spec.name,
+        group: spec.group,
+        remainQuota: 0,
+        unlimitedQuota: true,
+        expiredTime: -1,
+        modelLimitsEnabled: false,
+        modelLimits: "",
+        allowIps: "",
+      };
+      try {
+        await createNewApiToken(baseUrl, session, input, options);
+      } catch (error) {
+        const refreshed = await listNewApiTokenItems(baseUrl, session, options)
+          .catch(() => []);
+        if (refreshed.some((item) => text(item?.name) === spec.name)) {
+          items = refreshed;
+        } else {
+          throw error;
+        }
+      }
+      changed = true;
+    } else if (
+      integer(existing.status) !== 1 ||
+      text(existing.group) !== spec.group ||
+      !boolean(existing.unlimited_quota)
+    ) {
+      await repairManagedNewApiToken(baseUrl, session, existing, spec, options);
+      changed = true;
+    }
+  }
+  if (changed) items = await listNewApiTokenItems(baseUrl, session, options);
+  const tokens = Object.freeze(items.map(publicToken).filter(Boolean));
+  const managedTokens = Object.freeze(
+    tokens.filter((token) => isManagedNewApiToken(token)),
+  );
+  const legacyTokens = legacyManagedNewApiTokens(tokens, groups);
+  const defaultToken = managedTokens.find(
+    (token) => token.name === DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
+  );
+  if (!defaultToken) {
+    throw new NewApiError(
+      `无法创建 BOTCF 专属令牌“${DEFAULT_MANAGED_NEWAPI_TOKEN_NAME}”`,
+      "credentials",
+      false,
+    );
+  }
+  return Object.freeze({ tokens, managedTokens, legacyTokens, defaultToken, specs });
 }
 
 export async function updateNewApiToken(baseUrl, session, token, input, options = {}) {
@@ -672,7 +826,9 @@ export async function loadNewApiAccountAuthorization({
   const requestOptions = { fetchImpl, timeoutMs };
   const tokenItems = await listNewApiTokenItems(platformUrl, session, requestOptions);
   const tokens = Object.freeze(tokenItems.map(publicToken).filter(Boolean));
-  const selectedToken = selectNewApiToken(tokens, selectedTokenId);
+  const selectedToken = selectNewApiToken(tokens, selectedTokenId, {
+    fallbackName: DEFAULT_MANAGED_NEWAPI_TOKEN_NAME,
+  });
   if (!selectedToken) {
     throw new NewApiError(
       "账号下没有已启用的 API Token，请在 BOTCF 控制台创建或启用一个 Token",
@@ -690,24 +846,10 @@ export async function loadNewApiAccountAuthorization({
       () => Object.freeze({ models: Object.freeze([]), metadata: Object.freeze([]) }),
     ),
   ]);
-  const tokenAuthorizations = [];
-  for (const token of tokens.filter((item) => item.status === 1)) {
-    const item = tokenItems.find((candidate) => integer(candidate?.id) === token.id);
-    const listedKey = usableTokenKey(item?.key);
-    const tokenKey = token.id === selectedToken.id
-      ? apiKey
-      : listedKey || await requestNewApiTokenKey(
-          platformUrl,
-          session,
-          token.id,
-          requestOptions,
-    );
-    tokenAuthorizations.push(Object.freeze({ token, apiKey: tokenKey }));
-  }
-  const discoveryAuthorization =
-    tokenAuthorizations.find((item) => item.token.modelLimitsEnabled !== true) ||
-    tokenAuthorizations.find((item) => item.token.id === selectedToken.id) ||
-    tokenAuthorizations[0];
+  const tokenAuthorizations = Object.freeze([
+    Object.freeze({ token: selectedToken, apiKey }),
+  ]);
+  const discoveryAuthorization = tokenAuthorizations[0];
   const discovered = discoveryAuthorization
     ? await discoverNewApiModelCatalog(
         platformUrl,
@@ -724,7 +866,7 @@ export async function loadNewApiAccountAuthorization({
         metadata: Object.freeze([]),
         available: false,
       });
-  const models = accountCatalog.models.length ? accountCatalog.models : discovered.models;
+  const models = discovered.models.length ? discovered.models : accountCatalog.models;
   if (!models.length) {
     throw new NewApiError(
       "当前账号没有可加载的模型，请联系 BOTCF 管理员检查模型权限",
@@ -749,7 +891,7 @@ export async function loadNewApiAccountAuthorization({
       declaredModelCount: discovered.metadata.length,
     }),
     tokens,
-    tokenAuthorizations: Object.freeze(tokenAuthorizations),
+    tokenAuthorizations,
     selectedToken,
   });
 }
@@ -777,10 +919,19 @@ export async function authorizeNewApiAccount({
         fetchImpl,
         timeoutMs,
       });
+      const managed = await ensureManagedNewApiTokens(route, login.session, {
+        fetchImpl,
+        timeoutMs,
+      });
+      const effectiveSelectedTokenId = managed.legacyTokens.some(
+        (token) => token.id === selectedTokenId,
+      )
+        ? managed.defaultToken.id
+        : selectedTokenId;
       const authorization = await loadNewApiAccountAuthorization({
         platformUrl: route,
         session: login.session,
-        selectedTokenId,
+        selectedTokenId: effectiveSelectedTokenId,
         fetchImpl,
         timeoutMs,
       });
@@ -894,6 +1045,7 @@ export function isOpenAiNativeModel(modelIdValue) {
   return Boolean(id) && OPENAI_NATIVE_MODEL.test(id);
 }
 
+const OPENAI_GPT_56_REASONING_MODEL = /(?:^|[._-])gpt[._-]?5[._-]?6(?:[._-]|$)/iu;
 const OPENAI_REASONING_MODEL = /(?:^|[._-])(?:gpt-5(?:[._-]|$)|o[134](?:[._-]|$))/iu;
 const DEEPSEEK_REASONING_MODEL = /(?:deepseek[-_.]?(?:r1|reasoner)|(?:^|[._-])r1(?:[._-]|$))/iu;
 const QWEN_REASONING_MODEL = /(?:qwq|qwen3|qwen[-_.].*(?:thinking|reasoning))/iu;
@@ -902,6 +1054,13 @@ const GEMINI_REASONING_MODEL = /gemini[-_.].*(?:thinking|reasoning)/iu;
 const NEWAPI_REASONING_SUFFIX = /-(none|minimal|low|medium|high|xhigh|max)$/iu;
 
 function ruleReasoningCapability(id) {
+  if (OPENAI_GPT_56_REASONING_MODEL.test(id)) {
+    return Object.freeze({
+      efforts: Object.freeze(["off", "low", "medium", "high", "xhigh", "max"]),
+      rule: "openai-gpt-5.6-family",
+      compat: Object.freeze({ thinkingFormat: "openai", supportsReasoningEffort: true }),
+    });
+  }
   if (OPENAI_REASONING_MODEL.test(id)) {
     return Object.freeze({
       efforts: Object.freeze(["off", "minimal", "low", "medium", "high", "xhigh"]),
@@ -1016,15 +1175,46 @@ function reasoningEffortMap(efforts) {
 
 export function newApiModelProfile(modelIdValue, options = {}) {
   const capability = newApiModelCapability(modelIdValue, options);
-  if (capability.source === "unknown") return { id: capability.id };
+  const contextWindow = Number.isSafeInteger(options.contextWindow) && options.contextWindow > 0
+    ? options.contextWindow
+    : undefined;
+  const base = {
+    id: capability.id,
+    ...(contextWindow ? { contextWindow } : {}),
+  };
+  if (capability.source === "unknown") return base;
   if (!capability.reasoning) {
-    return { id: capability.id, reasoningEfforts: false };
+    return { ...base, reasoningEfforts: false };
   }
   return {
-    id: capability.id,
+    ...base,
     reasoningEfforts: reasoningEffortMap(capability.efforts),
     ...(capability.compat ? { compat: capability.compat } : {}),
   };
+}
+
+async function loadDshContextWindow(
+  dshUrl,
+  { fetchImpl = fetch, timeoutMs = DSH_TIMEOUT_MS } = {},
+) {
+  try {
+    const response = await fetchImpl(
+      `${checkedDshBaseUrl(dshUrl)}/laobos/api/context-window/state`,
+      {
+        redirect: "error",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+    );
+    if (!response.ok) return BOTCF_STANDARD_CONTEXT_WINDOW;
+    const value = record(await response.json());
+    const effective = integer(value?.effectiveContextWindow);
+    return Number.isSafeInteger(effective) && effective >= 16_000 && effective <= 2_000_000
+      ? effective
+      : BOTCF_STANDARD_CONTEXT_WINDOW;
+  } catch {
+    return BOTCF_STANDARD_CONTEXT_WINDOW;
+  }
 }
 
 function modelMetadataById(values) {
@@ -1099,35 +1289,18 @@ function dshProviderProfile(
 
 function newApiProtocolRoutes(models, {
   baseRouteId,
-  openAiRouteId,
   credentialRef,
   displayName,
   modelProfiles,
 } = {}) {
-  const completions = models.filter((id) => !isOpenAiNativeModel(id));
-  const responses = models.filter(isOpenAiNativeModel);
-  return Object.freeze([
-    ...(completions.length
-      ? [{
-          routeId: baseRouteId,
-          credentialRef,
-          displayName: responses.length ? `${displayName} · 兼容模型` : displayName,
-          api: "openai-completions",
-          models: completions,
-          modelProfiles,
-        }]
-      : []),
-    ...(responses.length
-      ? [{
-          routeId: openAiRouteId,
-          credentialRef,
-          displayName: `${displayName} · OpenAI`,
-          api: "openai-responses",
-          models: responses,
-          modelProfiles,
-        }]
-      : []),
-  ]);
+  return Object.freeze([{
+    routeId: baseRouteId,
+    credentialRef,
+    displayName,
+    api: "openai-completions",
+    models,
+    modelProfiles,
+  }]);
 }
 
 function settingsNamespace(settings, namespace) {
@@ -1139,7 +1312,6 @@ function settingsNamespace(settings, namespace) {
 export async function configureDshAccountRoute({
   dshUrl,
   platformUrl,
-  openAiBaseUrl = "",
   apiKey,
   models,
   fetchImpl = fetch,
@@ -1161,7 +1333,6 @@ export async function configureDshAccountRoute({
   const preferredModel = modelIds[0];
   const routes = newApiProtocolRoutes(modelIds, {
     baseRouteId: DSH_ACCOUNT_ROUTE_ID,
-    openAiRouteId: DSH_ACCOUNT_OPENAI_ROUTE_ID,
     credentialRef: DSH_ACCOUNT_CREDENTIAL_REF,
     displayName: "BOTCF NewAPI",
   });
@@ -1184,9 +1355,7 @@ export async function configureDshAccountRoute({
           op: "set",
           path: ["providers", route.routeId],
           value: dshProviderProfile(
-            route.api === "openai-responses" && normalizeNewApiUrl(openAiBaseUrl)
-              ? openAiBaseUrl
-              : platformUrl,
+            platformUrl,
             route.models,
             route,
           ),
@@ -1246,7 +1415,6 @@ export async function configureDshAccountRoute({
 export async function configureDshTokenRoutes({
   dshUrl,
   platformUrl,
-  openAiBaseUrl = "",
   tokenAuthorizations,
   models,
   modelMetadata = [],
@@ -1265,6 +1433,8 @@ export async function configureDshTokenRoutes({
   if (!modelIds.length || !authorizations.length) {
     throw new Error("BOTCF 没有可同步的启用令牌或模型");
   }
+  const options = { fetchImpl, timeoutMs };
+  const contextWindow = await loadDshContextWindow(dshUrl, options);
   const metadata = modelMetadataById(modelMetadata);
   const overrides = reasoningOverridesRecord(reasoningOverrides);
   const modelProfiles = new Map(
@@ -1273,6 +1443,7 @@ export async function configureDshTokenRoutes({
       ...(Object.prototype.hasOwnProperty.call(overrides, id)
         ? { override: overrides[id] }
         : {}),
+      contextWindow,
     })]),
   );
   const capabilities = newApiModelCapabilities(modelIds, modelMetadata, overrides);
@@ -1291,13 +1462,13 @@ export async function configureDshTokenRoutes({
   if (!desired.length) throw new Error("启用令牌的模型白名单与账号模型没有交集");
   const desiredRoutes = desired.flatMap((item) => newApiProtocolRoutes(item.models, {
     baseRouteId: dshTokenRouteId(item.token.id),
-    openAiRouteId: dshTokenOpenAiRouteId(item.token.id),
     credentialRef: item.credentialRef,
-    displayName: `BOTCF · ${text(item.token.name).slice(0, 60) || `令牌 ${item.token.id}`}`,
+    displayName: isManagedNewApiToken(item.token)
+      ? `BOTCF · ${DEFAULT_MANAGED_NEWAPI_GROUP_LABEL}`
+      : `BOTCF · ${text(item.token.name).slice(0, 60) || `令牌 ${item.token.id}`}`,
     modelProfiles,
   }).map((route) => ({ ...route, token: item.token })));
 
-  const options = { fetchImpl, timeoutMs };
   const settings = await dshCall(dshUrl, "settings.describe", {}, options);
   if (settings?.writable !== true) throw new Error("DSH 模型设置当前为只读");
   const namespace = settingsNamespace(settings, DSH_SETTINGS_NAMESPACE);
@@ -1325,9 +1496,7 @@ export async function configureDshTokenRoutes({
       op: "set",
       path: ["providers", item.routeId],
       value: dshProviderProfile(
-        item.api === "openai-responses" && normalizeNewApiUrl(openAiBaseUrl)
-          ? openAiBaseUrl
-          : platformUrl,
+        platformUrl,
         item.models,
         {
           api: item.api,
@@ -1474,6 +1643,7 @@ export class LoginProfileStore {
   constructor({ filePath, safeStorage }) {
     this.filePath = filePath;
     this.safeStorage = safeStorage;
+    this.sessionCredential = null;
   }
 
   encryptionAvailable() {
@@ -1490,9 +1660,10 @@ export class LoginProfileStore {
       value = record(JSON.parse(await readFile(this.filePath, "utf8")));
     } catch (error) {
       if (error?.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
-      return null;
+      value = null;
     }
-    if (!value) return null;
+    if (!value && !this.sessionCredential) return null;
+    value ||= {};
     const encrypted = value.passwordEncrypted === true && text(value.password);
     let password = "";
     if (encrypted && this.encryptionAvailable()) {
@@ -1512,13 +1683,19 @@ export class LoginProfileStore {
         selectedTokenId: integer(value.selectedTokenId),
       });
     }
+    const sessionCredential = this.sessionCredential;
     return {
-      username: text(value.username),
-      displayName: text(value.displayName, value.username),
-      autoLogin: value.autoLogin === true && Boolean(encrypted) && !plaintextStored,
-      password,
-      hasPassword: Boolean(encrypted) && !plaintextStored,
-      passwordLocked: Boolean(encrypted) && !password,
+      username: text(sessionCredential?.username, value.username),
+      displayName: text(value.displayName, value.username, sessionCredential?.username),
+      autoLogin:
+        Boolean(sessionCredential?.password) ||
+        (value.autoLogin === true && Boolean(encrypted) && !plaintextStored),
+      password: sessionCredential?.password || password,
+      hasPassword:
+        Boolean(sessionCredential?.password) ||
+        (Boolean(encrypted) && !plaintextStored),
+      passwordLocked: !sessionCredential && Boolean(encrypted) && !password,
+      sessionOnly: Boolean(sessionCredential?.password),
       selectedTokenId: integer(value.selectedTokenId),
     };
   }
@@ -1539,12 +1716,16 @@ export class LoginProfileStore {
             .encryptString(password)
             .toString("base64");
         } catch {
-          warning = "系统安全存储不可用，未启用自动登录";
+          warning = "系统安全存储不可用，本次运行期间将保持登录";
         }
       } else {
-        warning = "系统安全存储不可用，未启用自动登录";
+        warning = "系统安全存储不可用，本次运行期间将保持登录";
       }
     }
+    this.sessionCredential =
+      autoLogin && password && !encryptedPassword
+        ? { username: text(username), password }
+        : null;
     await writePrivateJson(this.filePath, {
       version: 1,
       username: text(username),
@@ -1559,12 +1740,14 @@ export class LoginProfileStore {
       updatedAt: Date.now(),
     });
     return {
-      autoLoginEnabled: Boolean(encryptedPassword),
+      autoLoginEnabled: Boolean(encryptedPassword || this.sessionCredential),
+      sessionOnly: Boolean(this.sessionCredential),
       ...(warning ? { warning } : {}),
     };
   }
 
   async clearSecret() {
+    this.sessionCredential = null;
     const current = await this.load();
     if (!current) return;
     await this.save({
@@ -1602,6 +1785,7 @@ export class LoginProfileStore {
       autoLogin: value.autoLogin,
       hasPassword: value.hasPassword,
       passwordLocked: value.passwordLocked,
+      sessionOnly: value.sessionOnly === true,
     };
   }
 }
@@ -1708,7 +1892,12 @@ export function registerAuthIpc(options) {
   let currentUser = null;
   let currentSession = null;
   let activeRoute = "";
-  let operation = null;
+  let authStatus = "anonymous";
+  let authGeneration = 0;
+  let verifyFailureCount = 0;
+  let checkInFlight = null;
+  let loginTail = Promise.resolve();
+  let consoleTail = Promise.resolve();
 
   const publicUser = () =>
     currentUser
@@ -1726,10 +1915,18 @@ export function registerAuthIpc(options) {
           routeCount: currentUser.routeCount,
           reasoningModelCount: currentUser.reasoningModelCount,
           defaultModel: currentUser.defaultModel,
+          connectionStatus: authStatus,
         }
       : null;
 
-  async function authenticate(input, { persist = true } = {}) {
+  function assertCurrentLogin(generation) {
+    if (generation !== authGeneration) {
+      throw new NewApiError("登录请求已被新的操作取代", "superseded", false);
+    }
+  }
+
+  async function authenticate(input, { persist = true, generation } = {}) {
+    authStatus = "authenticating";
     const saved = await profileStore.load();
     const username = typeof input?.username === "string" ? input.username.trim() : "";
     const password = typeof input?.password === "string" ? input.password : "";
@@ -1741,19 +1938,20 @@ export function registerAuthIpc(options) {
       password,
       selectedTokenId,
     });
+    assertCurrentLogin(generation);
     const reasoningOverrides = await reasoningOverrideStore.load(
       reasoningOverrideScope(authorized.platformUrl, authorized.user.userId),
     );
     const configured = await configureDshTokenRoutes({
       dshUrl: options.getRuntimeUrl(),
       platformUrl: authorized.platformUrl,
-      openAiBaseUrl: options.getNewApiOpenAiBaseUrl?.(authorized.platformUrl),
       tokenAuthorizations: authorized.tokenAuthorizations,
       models: authorized.models,
       modelMetadata: authorized.modelMetadata,
       reasoningOverrides,
       selectedTokenId: authorized.selectedToken.id,
     });
+    assertCurrentLogin(generation);
     currentSession = authorized.session;
     activeRoute = authorized.platformUrl;
     currentUser = {
@@ -1773,6 +1971,8 @@ export function registerAuthIpc(options) {
       modelCapabilities: configured.modelCapabilities,
       registeredTokenIds: configured.tokenIds,
     };
+    authStatus = "authenticated";
+    verifyFailureCount = 0;
     let persistence = { autoLoginEnabled: saved?.autoLogin === true };
     if (persist) {
       persistence = await profileStore.save({
@@ -1789,18 +1989,22 @@ export function registerAuthIpc(options) {
       ok: true,
       user: publicUser(),
       autoLoginEnabled: persistence.autoLoginEnabled,
+      ...(persistence.sessionOnly ? { sessionOnly: true } : {}),
       ...(persistence.warning ? { warning: persistence.warning } : {}),
     };
   }
 
-  function serialize(action) {
-    if (operation) return operation;
-    operation = Promise.resolve()
-      .then(action)
-      .finally(() => {
-        operation = null;
-      });
-    return operation;
+  function queueLogin(action) {
+    const generation = ++authGeneration;
+    const pending = loginTail.catch(() => {}).then(() => action(generation));
+    loginTail = pending;
+    return pending;
+  }
+
+  function queueConsole(action) {
+    const pending = consoleTail.catch(() => {}).then(action);
+    consoleTail = pending;
+    return pending;
   }
 
   function requireConsoleSession() {
@@ -1814,10 +2018,16 @@ export function registerAuthIpc(options) {
     selectDefault = false,
   } = {}) {
     requireConsoleSession();
+    const managed = await ensureManagedNewApiTokens(activeRoute, currentSession);
+    const effectiveSelectedTokenId = managed.legacyTokens.some(
+      (token) => token.id === selectedTokenId,
+    )
+      ? managed.defaultToken.id
+      : selectedTokenId;
     const authorization = await loadNewApiAccountAuthorization({
       platformUrl: activeRoute,
       session: currentSession,
-      selectedTokenId,
+      selectedTokenId: effectiveSelectedTokenId,
     });
     const reasoningOverrides = await reasoningOverrideStore.load(
       reasoningOverrideScope(activeRoute, currentUser.userId),
@@ -1825,7 +2035,6 @@ export function registerAuthIpc(options) {
     const configured = await configureDshTokenRoutes({
       dshUrl: options.getRuntimeUrl(),
       platformUrl: activeRoute,
-      openAiBaseUrl: options.getNewApiOpenAiBaseUrl?.(activeRoute),
       tokenAuthorizations: authorization.tokenAuthorizations,
       models: authorization.models,
       modelMetadata: authorization.modelMetadata,
@@ -1882,6 +2091,7 @@ export function registerAuthIpc(options) {
       selectedTokenId: currentUser.selectedTokenId,
       tokens: Object.freeze(tokens.map((token) => ({
         ...token,
+        managed: isManagedNewApiToken(token),
         registered: token.status === 1 && registeredIds.has(token.id),
       }))),
       models: Object.freeze([...(currentUser.models || [])]),
@@ -1904,11 +2114,49 @@ export function registerAuthIpc(options) {
 
   async function consoleAction(action, fallback) {
     try {
-      const value = await serialize(action);
+      const value = await queueConsole(action);
       return { ok: true, value };
     } catch (error) {
       return publicFailure(error, fallback);
     }
+  }
+
+  function verifySession() {
+    if (!currentUser || !currentSession || !activeRoute) return Promise.resolve(null);
+    if (checkInFlight) return checkInFlight;
+    const generation = authGeneration;
+    const route = activeRoute;
+    const session = currentSession;
+    checkInFlight = getNewApiAccountUsage(route, session)
+      .then((usage) => {
+        if (generation === authGeneration && currentSession === session) {
+          verifyFailureCount = 0;
+          authStatus = "authenticated";
+        }
+        return usage;
+      })
+      .catch(async () => {
+        if (generation !== authGeneration || currentSession !== session) return null;
+        verifyFailureCount += 1;
+        authStatus = "offline";
+        if (verifyFailureCount < AUTH_VERIFY_FAILURE_LIMIT) return null;
+        authGeneration += 1;
+        await queueConsole(() =>
+          removeDshAccountRoute({ dshUrl: options.getRuntimeUrl() }).catch(() => {}),
+        );
+        if (currentSession === session) {
+          currentUser = null;
+          currentSession = null;
+          activeRoute = "";
+          authStatus = "anonymous";
+          setTimeout(() => options.openLogin(), 0);
+        }
+        return null;
+      })
+      .finally(() => {
+        checkInFlight = null;
+      });
+    return checkInFlight;
   }
 
   const handlers = {
@@ -1932,18 +2180,19 @@ export function registerAuthIpc(options) {
         };
       }
       try {
-        const result = await serialize(() =>
+        const result = await queueLogin((generation) =>
           authenticate(
             {
               username: profile.username,
               password: profile.password,
               autoLogin: true,
             },
-            { persist: false },
+            { persist: false, generation },
           ),
         );
         return { ...result, authenticated: true };
       } catch (error) {
+        if (!currentUser && error?.reason !== "superseded") authStatus = "anonymous";
         if (error instanceof NewApiError && !error.retryable) {
           await profileStore.clearSecret();
         }
@@ -1957,19 +2206,57 @@ export function registerAuthIpc(options) {
     "laobos:auth:login": async (event, input = {}) => {
       options.authorize(event);
       try {
-        return await serialize(() => authenticate(input));
+        return await queueLogin((generation) =>
+          authenticate(input, { generation }),
+        );
       } catch (error) {
+        if (!currentUser && error?.reason !== "superseded") authStatus = "anonymous";
         return publicFailure(error, "登录失败");
       }
     },
     "laobos:auth:status": (event) => {
       options.authorize(event);
-      return { authenticated: Boolean(currentUser), user: publicUser() };
+      return { authenticated: Boolean(currentUser), status: authStatus, user: publicUser() };
+    },
+    "laobos:auth:account": async (event) => {
+      options.authorize(event);
+      if (!currentUser || !currentSession || !activeRoute) {
+        return {
+          ok: true,
+          authenticated: false,
+          status: authStatus,
+          user: null,
+        };
+      }
+      try {
+        const [usage, service] = await Promise.all([
+          getNewApiAccountUsage(activeRoute, currentSession),
+          getNewApiTokenServiceInfo(activeRoute).catch(() => ({
+            quotaPerUnit: 500_000,
+            displayInCurrency: false,
+          })),
+        ]);
+        return {
+          ok: true,
+          authenticated: true,
+          status: authStatus,
+          user: publicUser(),
+          usage,
+          service,
+        };
+      } catch (error) {
+        return {
+          ...publicFailure(error, "无法读取 BOTCF 账户余额"),
+          authenticated: true,
+          status: "offline",
+          user: publicUser(),
+        };
+      }
     },
     "laobos:newapi:dashboard": async (event) => {
       options.authorize(event);
       try {
-        if (operation) await operation;
+        await loginTail.catch(() => {});
         return { ok: true, value: await consoleDashboard() };
       } catch (error) {
         return publicFailure(error, "无法读取 BOTCF 控制台");
@@ -2059,9 +2346,13 @@ export function registerAuthIpc(options) {
       return consoleAction(async () => {
         requireConsoleSession();
         const tokens = await listNewApiTokens(activeRoute, currentSession);
+        const target = tokens.find((item) => item.id === tokenId);
+        if (source.enabled === false && isManagedNewApiToken(target)) {
+          throw new Error("BOTCF 专属兜底令牌需要保持启用，不能停用");
+        }
         if (
           source.enabled === false &&
-          tokens.find((item) => item.id === tokenId)?.status === 1 &&
+          target?.status === 1 &&
           tokens.filter((item) => item.status === 1).length <= 1
         ) {
           throw new Error("至少需要保留一个已启用令牌供模型调用");
@@ -2086,8 +2377,12 @@ export function registerAuthIpc(options) {
       return consoleAction(async () => {
         requireConsoleSession();
         const tokens = await listNewApiTokens(activeRoute, currentSession);
+        const target = tokens.find((item) => item.id === tokenId);
+        if (isManagedNewApiToken(target)) {
+          throw new Error("BOTCF 专属兜底令牌不能删除；缺失时系统会自动重建");
+        }
         if (
-          tokens.find((item) => item.id === tokenId)?.status === 1 &&
+          target?.status === 1 &&
           tokens.filter((item) => item.status === 1).length <= 1
         ) {
           throw new Error("至少需要保留一个已启用令牌供模型调用");
@@ -2108,14 +2403,17 @@ export function registerAuthIpc(options) {
     },
     "laobos:auth:logout": async (event) => {
       options.authorize(event);
-      if (!currentUser) return { ok: true };
+      authGeneration += 1;
       try {
-        await serialize(async () => {
+        await loginTail.catch(() => {});
+        await queueConsole(async () => {
           await removeDshAccountRoute({ dshUrl: options.getRuntimeUrl() });
           await profileStore.clearSecret();
           currentUser = null;
           currentSession = null;
           activeRoute = "";
+          authStatus = "anonymous";
+          verifyFailureCount = 0;
         });
         setTimeout(() => options.openLogin(), 0);
         return { ok: true };
@@ -2128,7 +2426,13 @@ export function registerAuthIpc(options) {
   for (const [channel, handler] of Object.entries(handlers)) {
     options.ipcMain.handle(channel, handler);
   }
+  const verifyTimer = setInterval(
+    () => void verifySession(),
+    options.authVerifyIntervalMs || AUTH_VERIFY_INTERVAL_MS,
+  );
+  verifyTimer.unref?.();
   return () => {
+    clearInterval(verifyTimer);
     for (const channel of Object.keys(handlers)) options.ipcMain.removeHandler(channel);
   };
 }

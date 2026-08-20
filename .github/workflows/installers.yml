@@ -1,57 +1,184 @@
-name: Desktop Installers
+name: Desktop Release
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+env:
+  NODE_VERSION: 22.19.0
+  RELEASE_REPOSITORY: Modole/botcf-agent
 
 jobs:
-  macos-arm64:
-    runs-on: macos-15
-    timeout-minutes: 45
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22.19.0
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - id: version
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" != "${tag}" ]]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package version ${version}." >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
       - run: npm run audit:public
-      - run: npm run desktop:installer -- --mac dmg --arm64
+      - run: npm run lint
+      - run: npm test
+
+  macos-arm64:
+    needs: verify
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build, sign, and notarize macOS release
+        if: ${{ env.CSC_LINK != '' }}
+        run: npm run desktop:installer -- --mac dmg zip --arm64
+      - name: Build ad-hoc signed macOS test release
+        if: ${{ env.CSC_LINK == '' }}
+        run: npm run desktop:installer:test-update -- --mac dmg zip --arm64
       - run: node scripts/verify-packaged-runtime.mjs "out/installers/mac-arm64/BOTCF.app/Contents/Resources/app.asar"
-      - run: test "$(find out/installers -maxdepth 1 -name 'botcf-agent-*-macos-arm64.dmg' | wc -l | tr -d ' ')" = "1"
+      - run: node scripts/verify-desktop-resources.mjs "out/installers/mac-arm64/BOTCF.app/Contents/Resources"
+      - run: node scripts/verify-packaged-executables.mjs "out/installers/mac-arm64/BOTCF.app/Contents/MacOS/BOTCF" "out/installers/mac-arm64/BOTCF.app/Contents/Resources/app.asar"
+      - name: Verify macOS release artifacts
+        shell: bash
+        run: |
+          codesign --verify --deep --strict --verbose=2 "out/installers/mac-arm64/BOTCF.app"
+          test "$(find out/installers -maxdepth 1 -name 'botcf-agent-*-macos-arm64.dmg' | wc -l | tr -d ' ')" = "1"
+          test "$(find out/installers -maxdepth 1 -name 'botcf-agent-*-macos-arm64.zip' | wc -l | tr -d ' ')" = "1"
+          test -f out/installers/latest-mac.yml
+      - name: Verify macOS notarization
+        if: ${{ env.CSC_LINK != '' }}
+        run: |
+          xcrun stapler validate "out/installers/mac-arm64/BOTCF.app"
+          spctl --assess --type execute --verbose=2 "out/installers/mac-arm64/BOTCF.app"
       - uses: actions/upload-artifact@v7
         with:
           name: botcf-agent-macos-arm64
-          path: out/installers/botcf-agent-*-macos-arm64.dmg
+          path: |
+            out/installers/botcf-agent-*-macos-arm64.dmg
+            out/installers/botcf-agent-*-macos-arm64.zip
+            out/installers/*.blockmap
+            out/installers/latest-mac.yml
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 3
 
   windows-x64:
+    needs: verify
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22.19.0
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run audit:public
-      - run: npm run desktop:installer -- --win nsis --x64
+      - name: Build and sign Windows release
+        run: npm run desktop:installer -- --win nsis --x64
       - run: node scripts/verify-packaged-runtime.mjs "out/installers/win-unpacked/resources/app.asar"
-      - shell: pwsh
+      - run: node scripts/verify-desktop-resources.mjs "out/installers/win-unpacked/resources"
+      - run: node scripts/verify-windows-packaged-runtime.mjs "out/installers/win-unpacked/resources"
+      - run: node scripts/verify-packaged-executables.mjs "out/installers/win-unpacked/botcf-agent.exe" "out/installers/win-unpacked/resources/app.asar"
+      - name: Verify Windows update artifacts
+        shell: pwsh
         run: |
           $installers = @(Get-ChildItem "out/installers/botcf-agent-*-windows-x64-setup.exe")
-          if ($installers.Count -ne 1) {
-            throw "Windows installer was not generated."
+          if ($installers.Count -ne 1) { throw "Windows installer was not generated." }
+          if (-not (Test-Path "out/installers/latest.yml")) { throw "latest.yml was not generated." }
+      - name: Verify Windows Authenticode signature
+        if: ${{ env.WIN_CSC_LINK != '' }}
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem "out/installers/botcf-agent-*-windows-x64-setup.exe")
+          $signedFiles = @($installers[0].FullName, "out/installers/win-unpacked/botcf-agent.exe")
+          foreach ($file in $signedFiles) {
+            $signature = Get-AuthenticodeSignature $file
+            if ($signature.Status -ne "Valid") { throw "Invalid Windows signature for ${file}: $($signature.Status)" }
           }
       - uses: actions/upload-artifact@v7
         with:
           name: botcf-agent-windows-x64
-          path: out/installers/botcf-agent-*-windows-x64-setup.exe
+          path: |
+            out/installers/botcf-agent-*-windows-x64-setup.exe
+            out/installers/*.blockmap
+            out/installers/latest.yml
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 3
+
+  publish:
+    needs: [verify, macos-arm64, windows-x64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: botcf-agent-*
+          path: release-assets
+          merge-multiple: true
+      - name: Validate update metadata and create checksums
+        run: |
+          node scripts/verify-update-release.mjs release-assets "${{ needs.verify.outputs.version }}"
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+      - name: Publish release atomically
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN || github.token }}
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+        shell: bash
+        run: |
+          test -n "${GH_TOKEN}"
+          existing_draft="$(gh release view "${RELEASE_TAG}" --repo "${RELEASE_REPOSITORY}" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [[ "${existing_draft}" == "false" ]]; then
+            echo "Published release ${RELEASE_TAG} already exists in ${RELEASE_REPOSITORY}." >&2
+            exit 1
+          fi
+          if [[ "${existing_draft}" != "true" ]]; then
+            notes="docs/release-notes-${RELEASE_VERSION}.md"
+            notes_args=(--notes "BOTCF ${RELEASE_VERSION} 桌面版本。首次安装请下载 DMG 或 Windows Setup；其余文件用于应用内自动更新。")
+            if [[ -f "${notes}" ]]; then
+              notes_args=(--notes-file "${notes}")
+            fi
+            gh release create "${RELEASE_TAG}" \
+              --repo "${RELEASE_REPOSITORY}" \
+              --draft \
+              --title "BOTCF ${RELEASE_TAG}" \
+              "${notes_args[@]}"
+          fi
+          gh release upload "${RELEASE_TAG}" release-assets/* --repo "${RELEASE_REPOSITORY}" --clobber
+          gh release edit "${RELEASE_TAG}" --repo "${RELEASE_REPOSITORY}" --draft=false --latest
