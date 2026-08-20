@@ -46,12 +46,6 @@ jobs:
     needs: verify
     runs-on: macos-15
     timeout-minutes: 60
-    env:
-      CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-      CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,11 +53,28 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - id: signing
+        name: Detect macOS signing credentials
+        env:
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+        shell: bash
+        run: |
+          if [[ -n "${MAC_CSC_LINK}" ]]; then
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+          fi
       - name: Build, sign, and notarize macOS release
-        if: ${{ env.CSC_LINK != '' }}
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
         run: npm run desktop:installer -- --mac dmg zip --arm64
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       - name: Build ad-hoc signed macOS test release
-        if: ${{ env.CSC_LINK == '' }}
+        if: ${{ steps.signing.outputs.enabled != 'true' }}
         run: npm run desktop:installer:test-update -- --mac dmg zip --arm64
       - run: node scripts/verify-packaged-runtime.mjs "out/installers/mac-arm64/BOTCF.app/Contents/Resources/app.asar"
       - run: node scripts/verify-desktop-resources.mjs "out/installers/mac-arm64/BOTCF.app/Contents/Resources"
@@ -76,7 +87,7 @@ jobs:
           test "$(find out/installers -maxdepth 1 -name 'botcf-agent-*-macos-arm64.zip' | wc -l | tr -d ' ')" = "1"
           test -f out/installers/latest-mac.yml
       - name: Verify macOS notarization
-        if: ${{ env.CSC_LINK != '' }}
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
         run: |
           xcrun stapler validate "out/installers/mac-arm64/BOTCF.app"
           spctl --assess --type execute --verbose=2 "out/installers/mac-arm64/BOTCF.app"
@@ -96,9 +107,6 @@ jobs:
     needs: verify
     runs-on: windows-latest
     timeout-minutes: 60
-    env:
-      WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-      WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -106,7 +114,25 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - id: signing
+        name: Detect Windows signing credentials
+        env:
+          SIGNING_CERTIFICATE: ${{ secrets.WIN_CSC_LINK }}
+        shell: pwsh
+        run: |
+          if ($env:SIGNING_CERTIFICATE) {
+            "enabled=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "enabled=false" >> $env:GITHUB_OUTPUT
+          }
       - name: Build and sign Windows release
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
+        run: npm run desktop:installer -- --win nsis --x64
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+      - name: Build unsigned Windows test release
+        if: ${{ steps.signing.outputs.enabled != 'true' }}
         run: npm run desktop:installer -- --win nsis --x64
       - run: node scripts/verify-packaged-runtime.mjs "out/installers/win-unpacked/resources/app.asar"
       - run: node scripts/verify-desktop-resources.mjs "out/installers/win-unpacked/resources"
@@ -119,7 +145,7 @@ jobs:
           if ($installers.Count -ne 1) { throw "Windows installer was not generated." }
           if (-not (Test-Path "out/installers/latest.yml")) { throw "latest.yml was not generated." }
       - name: Verify Windows Authenticode signature
-        if: ${{ env.WIN_CSC_LINK != '' }}
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
         shell: pwsh
         run: |
           $installers = @(Get-ChildItem "out/installers/botcf-agent-*-windows-x64-setup.exe")

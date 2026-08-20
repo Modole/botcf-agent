@@ -1,6 +1,6 @@
 {
   "name": "botcf-agent-studio",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "description": "BOTCF：基于 DeepSeek Harness 的本地 Agent 桌面客户端",
   "author": "Modole contributors",
   "license": "SEE LICENSE IN LICENSE",
